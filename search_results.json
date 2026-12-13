@@ -1,0 +1,450 @@
+[
+  {
+    "line_index": 221,
+    "length": 2455,
+    "keys": [
+      {
+        "key": "step_index",
+        "type": "<class 'int'>",
+        "len": 3
+      },
+      {
+        "key": "source",
+        "type": "<class 'str'>",
+        "len": 13
+      },
+      {
+        "key": "type",
+        "type": "<class 'str'>",
+        "len": 10
+      },
+      {
+        "key": "status",
+        "type": "<class 'str'>",
+        "len": 4
+      },
+      {
+        "key": "created_at",
+        "type": "<class 'str'>",
+        "len": 20
+      },
+      {
+        "key": "content",
+        "type": "<class 'str'>",
+        "len": 2302
+      }
+    ],
+    "saved_content_to": "content_line_221.txt"
+  },
+  {
+    "line_index": 222,
+    "length": 893,
+    "keys": [
+      {
+        "key": "step_index",
+        "type": "<class 'int'>",
+        "len": 3
+      },
+      {
+        "key": "source",
+        "type": "<class 'str'>",
+        "len": 5
+      },
+      {
+        "key": "type",
+        "type": "<class 'str'>",
+        "len": 16
+      },
+      {
+        "key": "status",
+        "type": "<class 'str'>",
+        "len": 4
+      },
+      {
+        "key": "created_at",
+        "type": "<class 'str'>",
+        "len": 20
+      },
+      {
+        "key": "thinking",
+        "type": "<class 'str'>",
+        "len": 314
+      },
+      {
+        "key": "tool_calls",
+        "type": "<class 'list'>",
+        "len": 432
+      }
+    ]
+  },
+  {
+    "line_index": 238,
+    "length": 598,
+    "keys": [
+      {
+        "key": "step_index",
+        "type": "<class 'int'>",
+        "len": 3
+      },
+      {
+        "key": "source",
+        "type": "<class 'str'>",
+        "len": 5
+      },
+      {
+        "key": "type",
+        "type": "<class 'str'>",
+        "len": 16
+      },
+      {
+        "key": "status",
+        "type": "<class 'str'>",
+        "len": 4
+      },
+      {
+        "key": "created_at",
+        "type": "<class 'str'>",
+        "len": 20
+      },
+      {
+        "key": "content",
+        "type": "<class 'str'>",
+        "len": 192
+      },
+      {
+        "key": "tool_calls",
+        "type": "<class 'list'>",
+        "len": 265
+      }
+    ]
+  },
+  {
+    "line_index": 244,
+    "length": 744,
+    "keys": [
+      {
+        "key": "step_index",
+        "type": "<class 'int'>",
+        "len": 3
+      },
+      {
+        "key": "source",
+        "type": "<class 'str'>",
+        "len": 5
+      },
+      {
+        "key": "type",
+        "type": "<class 'str'>",
+        "len": 16
+      },
+      {
+        "key": "status",
+        "type": "<class 'str'>",
+        "len": 4
+      },
+      {
+        "key": "created_at",
+        "type": "<class 'str'>",
+        "len": 20
+      },
+      {
+        "key": "content",
+        "type": "<class 'str'>",
+        "len": 160
+      },
+      {
+        "key": "tool_calls",
+        "type": "<class 'list'>",
+        "len": 447
+      }
+    ]
+  },
+  {
+    "line_index": 246,
+    "length": 2028,
+    "keys": [
+      {
+        "key": "step_index",
+        "type": "<class 'int'>",
+        "len": 3
+      },
+      {
+        "key": "source",
+        "type": "<class 'str'>",
+        "len": 5
+      },
+      {
+        "key": "type",
+        "type": "<class 'str'>",
+        "len": 16
+      },
+      {
+        "key": "status",
+        "type": "<class 'str'>",
+        "len": 4
+      },
+      {
+        "key": "created_at",
+        "type": "<class 'str'>",
+        "len": 20
+      },
+      {
+        "key": "content",
+        "type": "<class 'str'>",
+        "len": 139
+      },
+      {
+        "key": "thinking",
+        "type": "<class 'str'>",
+        "len": 326
+      },
+      {
+        "key": "tool_calls",
+        "type": "<class 'list'>",
+        "len": 1395
+      }
+    ]
+  },
+  {
+    "line_index": 248,
+    "length": 484,
+    "keys": [
+      {
+        "key": "step_index",
+        "type": "<class 'int'>",
+        "len": 3
+      },
+      {
+        "key": "source",
+        "type": "<class 'str'>",
+        "len": 5
+      },
+      {
+        "key": "type",
+        "type": "<class 'str'>",
+        "len": 16
+      },
+      {
+        "key": "status",
+        "type": "<class 'str'>",
+        "len": 4
+      },
+      {
+        "key": "created_at",
+        "type": "<class 'str'>",
+        "len": 20
+      },
+      {
+        "key": "content",
+        "type": "<class 'str'>",
+        "len": 69
+      },
+      {
+        "key": "tool_calls",
+        "type": "<class 'list'>",
+        "len": 276
+      }
+    ]
+  },
+  {
+    "line_index": 250,
+    "length": 484,
+    "keys": [
+      {
+        "key": "step_index",
+        "type": "<class 'int'>",
+        "len": 3
+      },
+      {
+        "key": "source",
+        "type": "<class 'str'>",
+        "len": 5
+      },
+      {
+        "key": "type",
+        "type": "<class 'str'>",
+        "len": 16
+      },
+      {
+        "key": "status",
+        "type": "<class 'str'>",
+        "len": 4
+      },
+      {
+        "key": "created_at",
+        "type": "<class 'str'>",
+        "len": 20
+      },
+      {
+        "key": "content",
+        "type": "<class 'str'>",
+        "len": 95
+      },
+      {
+        "key": "tool_calls",
+        "type": "<class 'list'>",
+        "len": 248
+      }
+    ]
+  },
+  {
+    "line_index": 251,
+    "length": 2727,
+    "keys": [
+      {
+        "key": "step_index",
+        "type": "<class 'int'>",
+        "len": 3
+      },
+      {
+        "key": "source",
+        "type": "<class 'str'>",
+        "len": 5
+      },
+      {
+        "key": "type",
+        "type": "<class 'str'>",
+        "len": 9
+      },
+      {
+        "key": "status",
+        "type": "<class 'str'>",
+        "len": 4
+      },
+      {
+        "key": "created_at",
+        "type": "<class 'str'>",
+        "len": 20
+      },
+      {
+        "key": "content",
+        "type": "<class 'str'>",
+        "len": 2567
+      }
+    ],
+    "saved_content_to": "content_line_251.txt"
+  },
+  {
+    "line_index": 252,
+    "length": 1714,
+    "keys": [
+      {
+        "key": "step_index",
+        "type": "<class 'int'>",
+        "len": 3
+      },
+      {
+        "key": "source",
+        "type": "<class 'str'>",
+        "len": 5
+      },
+      {
+        "key": "type",
+        "type": "<class 'str'>",
+        "len": 16
+      },
+      {
+        "key": "status",
+        "type": "<class 'str'>",
+        "len": 4
+      },
+      {
+        "key": "created_at",
+        "type": "<class 'str'>",
+        "len": 20
+      },
+      {
+        "key": "content",
+        "type": "<class 'str'>",
+        "len": 168
+      },
+      {
+        "key": "tool_calls",
+        "type": "<class 'list'>",
+        "len": 1403
+      }
+    ]
+  },
+  {
+    "line_index": 254,
+    "length": 482,
+    "keys": [
+      {
+        "key": "step_index",
+        "type": "<class 'int'>",
+        "len": 3
+      },
+      {
+        "key": "source",
+        "type": "<class 'str'>",
+        "len": 5
+      },
+      {
+        "key": "type",
+        "type": "<class 'str'>",
+        "len": 16
+      },
+      {
+        "key": "status",
+        "type": "<class 'str'>",
+        "len": 4
+      },
+      {
+        "key": "created_at",
+        "type": "<class 'str'>",
+        "len": 20
+      },
+      {
+        "key": "content",
+        "type": "<class 'str'>",
+        "len": 65
+      },
+      {
+        "key": "tool_calls",
+        "type": "<class 'list'>",
+        "len": 278
+      }
+    ]
+  },
+  {
+    "line_index": 256,
+    "length": 2362,
+    "keys": [
+      {
+        "key": "step_index",
+        "type": "<class 'int'>",
+        "len": 3
+      },
+      {
+        "key": "source",
+        "type": "<class 'str'>",
+        "len": 5
+      },
+      {
+        "key": "type",
+        "type": "<class 'str'>",
+        "len": 16
+      },
+      {
+        "key": "status",
+        "type": "<class 'str'>",
+        "len": 4
+      },
+      {
+        "key": "created_at",
+        "type": "<class 'str'>",
+        "len": 20
+      },
+      {
+        "key": "content",
+        "type": "<class 'str'>",
+        "len": 165
+      },
+      {
+        "key": "tool_calls",
+        "type": "<class 'list'>",
+        "len": 2028
+      }
+    ]
+  }
+]
