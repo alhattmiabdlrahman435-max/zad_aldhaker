@@ -6,6 +6,7 @@ import '../../ramadan/widgets/ramadan_share_cards.dart';
 import '../../theme/app_colors.dart';
 import '../models/quran_models.dart';
 import '../models/quran_surah_metadata.dart';
+import '../services/quran_audio_service.dart';
 import '../services/quran_tafsir_service.dart';
 
 /// Converts Western digits to Arabic-Indic numerals (`٠١٢٣٤٥٦٧٨٩`).
@@ -395,6 +396,7 @@ Future<void> showAyahDetailsSheet({
   required ValueChanged<bool> onShowTranslationChanged,
   required Future<void> Function(QuranBookmark bookmark) onToggleBookmark,
   Future<void> Function(int page)? onSyncKhatma,
+  VoidCallback? onPlayAyah,
 }) async {
   final surahNameAr = QuranSurahMetadata.nameAr(surahNumber);
   final pageNum = getPageNumber(surahNumber, ayahNumber);
@@ -667,6 +669,17 @@ Future<void> showAyahDetailsSheet({
                                         spacing: 8,
                                         runSpacing: 8,
                                         children: [
+                                          if (onPlayAyah != null)
+                                            _ActionPillButton(
+                                              icon: CupertinoIcons.speaker_2_fill,
+                                              label: 'استماع للآية',
+                                              active: true,
+                                              activeColor: primary,
+                                              onTap: () {
+                                                Navigator.pop(ctx);
+                                                onPlayAyah();
+                                              },
+                                            ),
                                           _ActionPillButton(
                                             icon: bookmarked
                                                 ? CupertinoIcons.bookmark_fill
@@ -1473,7 +1486,11 @@ class _EmptyScholarNotice extends StatelessWidget {
   }
 }
 
-/// Sheet shown when tapping a word while Tajweed coloring is active.
+/// Interactive Word Card shown when tapping any word in the Mushaf:
+/// - Spoken word pronunciation (`QuranAudioService.playWord`)
+/// - Full ayah recitation trigger
+/// - Vocabulary meanings on this ayah (from *Al-Quran Tadabbur wa 'Amal*)
+/// - Letter-by-letter Tajweed rules
 Future<void> showWordTajweedSheet({
   required BuildContext context,
   required int surahNumber,
@@ -1481,114 +1498,264 @@ Future<void> showWordTajweedSheet({
   required int wordIndex,
   required String wordText,
   required VoidCallback onOpenFullAyahSheet,
+  bool isTajweed = true,
+  VoidCallback? onPlayAyah,
 }) async {
+  final displayWord = QuranWordTokenHelper.readableWordAt(
+    surahNumber,
+    ayahNumber,
+    wordIndex,
+    isTajweed: isTajweed,
+    fallbackText: wordText,
+  );
+
+  // Align Tajweed rule index even when tapped from QCF glyph mode on a `۞` verse.
+  int tajweedIdx = wordIndex;
+  if (!isTajweed) {
+    final uthmaniChunks =
+        QuranWordTokenHelper.getReadableUthmaniWords(surahNumber, ayahNumber);
+    final matchIdx = uthmaniChunks.indexOf(displayWord);
+    if (matchIdx >= 0) tajweedIdx = matchIdx;
+  }
+
   List<TajweedLetterRule> wordRules = const [];
   try {
     wordRules = getWordTajweedRules(
       surahNumber,
       ayahNumber,
-      wordIndex,
+      tajweedIdx,
       includeNaturalMadd: true,
       includeTafkhim: true,
     );
   } catch (_) {}
 
+  final wordMeanings =
+      QuranTafsirService.getTadabbur(surahNumber, ayahNumber)?.wordMeanings ??
+          const <String>[];
+  final audio = QuranAudioService.instance;
+
   await showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
+    isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (ctx) {
       final isDark = Theme.of(ctx).brightness == Brightness.dark;
       final goldAccent = isDark ? AppColors.darkGold : AppColors.accent;
-      return Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(ctx).size.height * 0.72,
-        ),
-        decoration: BoxDecoration(
-          color: Theme.of(ctx).cardColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: isDark ? AppColors.darkBorder : AppColors.border,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            wordText,
-                            style: QuranTextStyles.tajweedHafsStyle(
-                              fontSize: 28,
-                              color: isDark
-                                  ? AppColors.darkTextPrimary
-                                  : AppColors.textPrimary,
-                            ),
-                          ),
-                          Text(
-                            'سورة ${QuranSurahMetadata.nameAr(surahNumber)} • الآية $ayahNumber',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: goldAccent,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
+      final primary = isDark ? AppColors.darkGold : AppColors.primary;
+
+      return Directionality(
+        textDirection: TextDirection.rtl,
+        child: Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(ctx).size.height * 0.76,
+          ),
+          decoration: BoxDecoration(
+            color: Theme.of(ctx).cardColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: isDark ? AppColors.darkBorder : AppColors.border,
+                        borderRadius: BorderRadius.circular(4),
                       ),
                     ),
-                    TextButton.icon(
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        onOpenFullAyahSheet();
-                      },
-                      icon: const Icon(CupertinoIcons.book_fill, size: 16),
-                      label: const Text('تفسير الآية'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                if (wordRules.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Text(
-                      'تُقرأ هذه الكلمة بالإظهار والأصل دون أحكام تجويد إضافية.',
-                      textAlign: TextAlign.center,
-                    ),
-                  )
-                else
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              displayWord,
+                              style: QuranTextStyles.tajweedHafsStyle(
+                                fontSize: 30,
+                                color: isDark
+                                    ? AppColors.darkTextPrimary
+                                    : AppColors.textPrimary,
+                              ),
+                            ),
+                            Text(
+                              'سورة ${QuranSurahMetadata.nameAr(surahNumber)} • الآية ${toArabicIndicDigits(ayahNumber)}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: goldAccent,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      ListenableBuilder(
+                        listenable: audio,
+                        builder: (ctx, _) {
+                          final isThisWordSpeaking =
+                              audio.speakingWord?.surah == surahNumber &&
+                                  audio.speakingWord?.ayah == ayahNumber &&
+                                  audio.speakingWord?.wordIndex == wordIndex;
+                          return FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            onPressed: () {
+                              audio.playWord(
+                                surah: surahNumber,
+                                ayah: ayahNumber,
+                                wordIndex: wordIndex,
+                                isTajweed: isTajweed,
+                              );
+                            },
+                            icon: isThisWordSpeaking && audio.isWordLoading
+                                ? const CupertinoActivityIndicator(
+                                    color: Colors.white,
+                                    radius: 7,
+                                  )
+                                : Icon(
+                                    isThisWordSpeaking
+                                        ? CupertinoIcons.speaker_3_fill
+                                        : CupertinoIcons.speaker_2_fill,
+                                    size: 16,
+                                  ),
+                            label: const Text(
+                              'نطق الكلمة',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (onPlayAyah != null)
+                        _ActionPillButton(
+                          icon: CupertinoIcons.play_fill,
+                          label: 'تلاوة الآية كاملة',
+                          activeColor: primary,
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            onPlayAyah();
+                          },
+                        ),
+                      _ActionPillButton(
+                        icon: CupertinoIcons.book_fill,
+                        label: 'تفسير الآية وعلومها',
+                        activeColor: goldAccent,
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          onOpenFullAyahSheet();
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
                   Flexible(
-                    child: ListView.separated(
+                    child: ListView(
                       shrinkWrap: true,
-                      itemCount: wordRules.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (ctx, i) {
-                        final lr = wordRules[i];
-                        return _TajweedRuleCard(
-                          rule: lr.rule,
-                          letterPrefix: lr.letter,
-                          isDark: isDark,
-                        );
-                      },
+                      children: [
+                        if (wordMeanings.isNotEmpty) ...[
+                          Text(
+                            'من معاني الكلمات في المقطع',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: primary,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.all(11),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? AppColors.darkBackground
+                                  : const Color(0xFFFBF6E8),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: goldAccent.withValues(alpha: 0.35),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: wordMeanings
+                                  .take(4)
+                                  .map(
+                                    (m) => Padding(
+                                      padding: const EdgeInsets.only(bottom: 4),
+                                      child: Text(
+                                        '• $m',
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          height: 1.55,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        Text(
+                          'أحكام التجويد في الكلمة',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: primary,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        if (wordRules.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 10),
+                            child: Text(
+                              'تُقرأ هذه الكلمة بالإظهار والأصل دون أحكام تجويد إضافية.',
+                              style: TextStyle(fontSize: 13),
+                            ),
+                          )
+                        else
+                          ...wordRules.map(
+                            (lr) => Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: _TajweedRuleCard(
+                                rule: lr.rule,
+                                letterPrefix: lr.letter,
+                                isDark: isDark,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

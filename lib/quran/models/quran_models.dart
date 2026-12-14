@@ -6,6 +6,229 @@ enum QuranReadingMode {
   surahList,
 }
 
+/// Interactive memorization & review (تسميع ومراجعة) modes inside the Mushaf.
+enum QuranReviewMode {
+  off(
+    labelAr: 'قراءة عادية',
+    shortLabelAr: 'المراجعة',
+    descriptionAr: 'عرض كلمات المصحف كاملة بدون إخفاء',
+  ),
+  revealWithUserVoice(
+    labelAr: 'تظهر مع قراءتك (بالمايكروفون)',
+    shortLabelAr: 'تسميع بصوتك',
+    descriptionAr: 'تُخفى الآيات وتظهر تلقائياً لحظة قراءتك لها بصوتك عبر المايكروفون',
+  ),
+  revealWithAudio(
+    labelAr: 'تظهر مع القارئ (استماع)',
+    shortLabelAr: 'مراجعة مع القارئ',
+    descriptionAr: 'تُخفى الآيات وتظهر كل آية تلقائياً بالتزامن مع تلاوة القارئ',
+  ),
+  testBeforeAudio(
+    labelAr: 'اختبر ثم اسمع',
+    shortLabelAr: 'اختبار الحفظ',
+    descriptionAr:
+        'تقرأ الآية كاملة بصوتك أولاً ثم يفتح الاستماع لها فقط، ولا ينتقل للتالية حتى تقرأها',
+  ),
+  tapToReveal(
+    labelAr: 'كشف باللمس',
+    shortLabelAr: 'مراجعة باللمس',
+    descriptionAr: 'مراجعة صامتة: المس أي آية مخفية لإظهارها والتحقق من حفظك',
+  ),
+  voiceFollowOnly(
+    labelAr: 'تتبع القراءة بالصوت (بدون أخطاء)',
+    shortLabelAr: 'متابعة بالصوت',
+    descriptionAr:
+        'يستمع للميكروفون ويعرض الكلمات التي تقرأها مباشرة دون إظهار أي أخطاء أو توقف',
+  );
+
+  final String labelAr;
+  final String shortLabelAr;
+  final String descriptionAr;
+
+  const QuranReviewMode({
+    required this.labelAr,
+    required this.shortLabelAr,
+    required this.descriptionAr,
+  });
+
+  bool get isEnabled => this != QuranReviewMode.off;
+
+  bool get usesVoiceMic =>
+      this == QuranReviewMode.revealWithUserVoice ||
+      this == QuranReviewMode.testBeforeAudio ||
+      this == QuranReviewMode.voiceFollowOnly;
+}
+
+/// Controls the boundary of continuous or looped audio playback.
+enum QuranRepeatScope {
+  continuous(labelAr: 'تلاوة متصلة'),
+  currentPage(labelAr: 'تكرار الصفحة'),
+  currentSurah(labelAr: 'تكرار السورة'),
+  singleAyah(labelAr: 'تكرار الآية'),
+  customRange(labelAr: 'نطاق حفظ مخصص');
+
+  final String labelAr;
+
+  const QuranRepeatScope({required this.labelAr});
+}
+
+/// Curated verse-by-verse Quran reciter definition supporting offline caching
+/// and multiple Qira'at / Riwayat.
+class QuranReciter {
+  final String id;
+  final String nameAr;
+  final String riwayahAr;
+  final String styleAr;
+  final String everyAyahFolder;
+  final bool isEducational;
+
+  const QuranReciter({
+    required this.id,
+    required this.nameAr,
+    required this.riwayahAr,
+    required this.styleAr,
+    required this.everyAyahFolder,
+    this.isEducational = false,
+  });
+
+  /// Direct verse MP3 URL (`SSSAAA.mp3`) on EveryAyah CDN.
+  String ayahAudioUrl(int surahNumber, int ayahNumber) {
+    final s = surahNumber.clamp(1, 114).toString().padLeft(3, '0');
+    final a = ayahNumber.clamp(1, 286).toString().padLeft(3, '0');
+    return 'https://everyayah.com/data/$everyAyahFolder/$s$a.mp3';
+  }
+
+  /// Word-by-word pronunciation MP3 URL (`SSS_AAA_WWW.mp3`) on QuranCDN.
+  static String wordAudioUrl(
+    int surahNumber,
+    int ayahNumber,
+    int wordPosition1Based,
+  ) {
+    final s = surahNumber.clamp(1, 114).toString().padLeft(3, '0');
+    final a = ayahNumber.clamp(1, 286).toString().padLeft(3, '0');
+    final w = wordPosition1Based.clamp(1, 200).toString().padLeft(3, '0');
+    return 'https://audio.qurancdn.com/wbw/${s}_${a}_$w.mp3';
+  }
+
+  static const List<QuranReciter> all = [
+    QuranReciter(
+      id: 'alafasy',
+      nameAr: 'مشاري راشد العفاسي',
+      riwayahAr: 'حفص عن عاصم',
+      styleAr: 'مرتل',
+      everyAyahFolder: 'Alafasy_128kbps',
+    ),
+    QuranReciter(
+      id: 'husary',
+      nameAr: 'محمود خليل الحصري',
+      riwayahAr: 'حفص عن عاصم',
+      styleAr: 'مرتل متقن',
+      everyAyahFolder: 'Husary_128kbps',
+    ),
+    QuranReciter(
+      id: 'husary_muallim',
+      nameAr: 'محمود خليل الحصري (المعلّم)',
+      riwayahAr: 'حفص عن عاصم',
+      styleAr: 'المصحف المعلم للحفظ',
+      everyAyahFolder: 'Husary_Muallim_128kbps',
+      isEducational: true,
+    ),
+    QuranReciter(
+      id: 'ayman_sowaid',
+      nameAr: 'د. أيمن رشدي سويد',
+      riwayahAr: 'حفص عن عاصم',
+      styleAr: 'تلاوة تعليمية مجوّدة',
+      everyAyahFolder: 'Ayman_Sowaid_64kbps',
+      isEducational: true,
+    ),
+    QuranReciter(
+      id: 'minshawy_murattal',
+      nameAr: 'محمد صديق المنشاوي',
+      riwayahAr: 'حفص عن عاصم',
+      styleAr: 'مرتل',
+      everyAyahFolder: 'Minshawy_Murattal_128kbps',
+    ),
+    QuranReciter(
+      id: 'abdul_basit_murattal',
+      nameAr: 'عبد الباسط عبد الصمد',
+      riwayahAr: 'حفص عن عاصم',
+      styleAr: 'مرتل',
+      everyAyahFolder: 'Abdul_Basit_Murattal_192kbps',
+    ),
+    QuranReciter(
+      id: 'maher_almuaiqly',
+      nameAr: 'ماهر المعيقلي',
+      riwayahAr: 'حفص عن عاصم',
+      styleAr: 'مرتل',
+      everyAyahFolder: 'MaherAlMuaiqly128kbps',
+    ),
+    QuranReciter(
+      id: 'yasser_addussary',
+      nameAr: 'ياسر الدوسري',
+      riwayahAr: 'حفص عن عاصم',
+      styleAr: 'مرتل',
+      everyAyahFolder: 'Yasser_Ad-Dussary_128kbps',
+    ),
+    QuranReciter(
+      id: 'nasser_alqatami',
+      nameAr: 'ناصر القطامي',
+      riwayahAr: 'حفص عن عاصم',
+      styleAr: 'مرتل',
+      everyAyahFolder: 'Nasser_Alqatami_128kbps',
+    ),
+    QuranReciter(
+      id: 'sudais',
+      nameAr: 'عبد الرحمن السديس',
+      riwayahAr: 'حفص عن عاصم',
+      styleAr: 'مرتل الحرم المكي',
+      everyAyahFolder: 'Abdurrahmaan_As-Sudais_192kbps',
+    ),
+    QuranReciter(
+      id: 'shuraym',
+      nameAr: 'سعود الشريم',
+      riwayahAr: 'حفص عن عاصم',
+      styleAr: 'مرتل الحرم المكي',
+      everyAyahFolder: 'Saood_ash-Shuraym_128kbps',
+    ),
+    QuranReciter(
+      id: 'hudhaify',
+      nameAr: 'علي بن عبد الرحمن الحذيفي',
+      riwayahAr: 'حفص عن عاصم',
+      styleAr: 'مرتل الحرم النبوي',
+      everyAyahFolder: 'Hudhaify_128kbps',
+    ),
+    QuranReciter(
+      id: 'warsh_ibrahim_aldosary',
+      nameAr: 'إبراهيم الدوسري',
+      riwayahAr: 'ورش عن نافع',
+      styleAr: 'مرتل بالروايات',
+      everyAyahFolder: 'warsh/warsh_ibrahim_aldosary_128kbps',
+    ),
+    QuranReciter(
+      id: 'warsh_abdul_basit',
+      nameAr: 'عبد الباسط عبد الصمد',
+      riwayahAr: 'ورش عن نافع',
+      styleAr: 'مرتل بالروايات',
+      everyAyahFolder: 'warsh/warsh_Abdul_Basit_128kbps',
+    ),
+    QuranReciter(
+      id: 'warsh_yassin_jazaery',
+      nameAr: 'ياسين الجزائري',
+      riwayahAr: 'ورش عن نافع',
+      styleAr: 'مرتل بالروايات',
+      everyAyahFolder: 'warsh/warsh_yassin_al_jazaery_64kbps',
+    ),
+  ];
+
+  static QuranReciter byId(String? id) {
+    if (id == null || id.isEmpty) return all.first;
+    return all.firstWhere(
+      (r) => r.id == id,
+      orElse: () => all.first,
+    );
+  }
+}
+
 enum MushafPaperTheme {
   parchment(
     labelAr: 'ورق المصحف',
@@ -120,6 +343,16 @@ class QuranReaderSettings {
   final MushafEdition edition;
   final double listFontSize;
   final bool showTranslationInSheet;
+  final String reciterId;
+  final double playbackSpeed;
+  final int ayahRepeatCount;
+  final int rangeRepeatCount;
+  final QuranRepeatScope repeatScope;
+  final QuranReviewMode reviewMode;
+  final bool playWordOnTap;
+  final bool autoTurnPage;
+  final bool useHighAccuracyVoiceModel;
+  final bool strictCorrectionHold;
 
   const QuranReaderSettings({
     this.lastPage = 1,
@@ -131,7 +364,19 @@ class QuranReaderSettings {
     this.edition = MushafEdition.edition2003,
     this.listFontSize = 25.0,
     this.showTranslationInSheet = false,
+    this.reciterId = 'alafasy',
+    this.playbackSpeed = 1.0,
+    this.ayahRepeatCount = 1,
+    this.rangeRepeatCount = 1,
+    this.repeatScope = QuranRepeatScope.continuous,
+    this.reviewMode = QuranReviewMode.off,
+    this.playWordOnTap = true,
+    this.autoTurnPage = true,
+    this.useHighAccuracyVoiceModel = false,
+    this.strictCorrectionHold = false,
   });
+
+  QuranReciter get reciter => QuranReciter.byId(reciterId);
 
   QuranReaderSettings copyWith({
     int? lastPage,
@@ -143,6 +388,16 @@ class QuranReaderSettings {
     MushafEdition? edition,
     double? listFontSize,
     bool? showTranslationInSheet,
+    String? reciterId,
+    double? playbackSpeed,
+    int? ayahRepeatCount,
+    int? rangeRepeatCount,
+    QuranRepeatScope? repeatScope,
+    QuranReviewMode? reviewMode,
+    bool? playWordOnTap,
+    bool? autoTurnPage,
+    bool? useHighAccuracyVoiceModel,
+    bool? strictCorrectionHold,
   }) {
     return QuranReaderSettings(
       lastPage: (lastPage ?? this.lastPage).clamp(1, 604),
@@ -155,6 +410,18 @@ class QuranReaderSettings {
       listFontSize: (listFontSize ?? this.listFontSize).clamp(18.0, 38.0),
       showTranslationInSheet:
           showTranslationInSheet ?? this.showTranslationInSheet,
+      reciterId: reciterId ?? this.reciterId,
+      playbackSpeed: (playbackSpeed ?? this.playbackSpeed).clamp(0.5, 1.75),
+      ayahRepeatCount: (ayahRepeatCount ?? this.ayahRepeatCount).clamp(1, 20),
+      rangeRepeatCount: (rangeRepeatCount ?? this.rangeRepeatCount).clamp(0, 50),
+      repeatScope: repeatScope ?? this.repeatScope,
+      reviewMode: reviewMode ?? this.reviewMode,
+      playWordOnTap: playWordOnTap ?? this.playWordOnTap,
+      autoTurnPage: autoTurnPage ?? this.autoTurnPage,
+      useHighAccuracyVoiceModel:
+          useHighAccuracyVoiceModel ?? this.useHighAccuracyVoiceModel,
+      strictCorrectionHold:
+          strictCorrectionHold ?? this.strictCorrectionHold,
     );
   }
 
@@ -168,12 +435,24 @@ class QuranReaderSettings {
         'edition': edition.name,
         'listFontSize': listFontSize,
         'showTranslationInSheet': showTranslationInSheet,
+        'reciterId': reciterId,
+        'playbackSpeed': playbackSpeed,
+        'ayahRepeatCount': ayahRepeatCount,
+        'rangeRepeatCount': rangeRepeatCount,
+        'repeatScope': repeatScope.name,
+        'reviewMode': reviewMode.name,
+        'playWordOnTap': playWordOnTap,
+        'autoTurnPage': autoTurnPage,
+        'useHighAccuracyVoiceModel': useHighAccuracyVoiceModel,
+        'strictCorrectionHold': strictCorrectionHold,
       };
 
   factory QuranReaderSettings.fromJson(Map<String, dynamic> map) {
     final modeStr = map['readingMode'] as String?;
     final themeStr = map['paperTheme'] as String?;
     final editionStr = map['edition'] as String?;
+    final scopeStr = map['repeatScope'] as String?;
+    final reviewStr = map['reviewMode'] as String?;
 
     return QuranReaderSettings(
       lastPage: ((map['lastPage'] as num?)?.toInt() ?? 1).clamp(1, 604),
@@ -195,6 +474,27 @@ class QuranReaderSettings {
       listFontSize:
           ((map['listFontSize'] as num?)?.toDouble() ?? 25.0).clamp(18.0, 38.0),
       showTranslationInSheet: map['showTranslationInSheet'] as bool? ?? false,
+      reciterId: QuranReciter.byId(map['reciterId'] as String?).id,
+      playbackSpeed:
+          ((map['playbackSpeed'] as num?)?.toDouble() ?? 1.0).clamp(0.5, 1.75),
+      ayahRepeatCount:
+          ((map['ayahRepeatCount'] as num?)?.toInt() ?? 1).clamp(1, 20),
+      rangeRepeatCount:
+          ((map['rangeRepeatCount'] as num?)?.toInt() ?? 1).clamp(0, 50),
+      repeatScope: QuranRepeatScope.values.firstWhere(
+        (s) => s.name == scopeStr,
+        orElse: () => QuranRepeatScope.continuous,
+      ),
+      reviewMode: QuranReviewMode.values.firstWhere(
+        (r) => r.name == reviewStr,
+        orElse: () => QuranReviewMode.off,
+      ),
+      playWordOnTap: map['playWordOnTap'] as bool? ?? true,
+      autoTurnPage: map['autoTurnPage'] as bool? ?? true,
+      useHighAccuracyVoiceModel:
+          map['useHighAccuracyVoiceModel'] as bool? ?? false,
+      strictCorrectionHold:
+          map['strictCorrectionHold'] as bool? ?? false,
     );
   }
 }

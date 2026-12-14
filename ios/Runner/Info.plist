@@ -16,8 +16,16 @@
 		</array>
 		<key>ITSAppUsesNonExemptEncryption</key>
 		<false/>
+		<key>UIBackgroundModes</key>
+		<array>
+			<string>audio</string>
+		</array>
 		<key>NSLocationWhenInUseUsageDescription</key>
 		<string>يُستخدم الموقع لتحديد اتجاه القبلة بدقة وحساب مواقيت الصلاة حسب موقعك الحالي.</string>
+		<key>NSMicrophoneUsageDescription</key>
+		<string>يُستخدم الميكروفون للاستماع إلى تلاوتك أثناء المراجعة وإظهار الآيات تلقائياً عند قراءتها.</string>
+		<key>NSSpeechRecognitionUsageDescription</key>
+		<string>يُستخدم التعرف على الصوت لمطابقة تلاوتك مع آيات القرآن الكريم وإظهارها أثناء المراجعة.</string>
 		<key>CFBundleExecutable</key>
 		<string>$(EXECUTABLE_NAME)</string>
 		<key>CFBundleIdentifier</key>

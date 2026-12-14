@@ -31,6 +31,7 @@ class MainActivity : FlutterActivity() {
 
     private var adhanChannel: MethodChannel? = null
     private var pendingAdhanPayload: String? = null
+    private var quranSpeechBridge: QuranSpeechBridge? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -171,6 +172,28 @@ class MainActivity : FlutterActivity() {
         }
 
         handleAdhanIntent(intent)
+
+        val speechBridge = QuranSpeechBridge(this)
+        quranSpeechBridge = speechBridge
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            QuranSpeechBridge.METHOD_CHANNEL,
+        ).setMethodCallHandler(speechBridge)
+        EventChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            QuranSpeechBridge.EVENT_CHANNEL,
+        ).setStreamHandler(speechBridge)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        if (quranSpeechBridge?.onRequestPermissionsResult(requestCode, grantResults) == true) {
+            return
+        }
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -191,6 +214,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        quranSpeechBridge?.dispose()
+        quranSpeechBridge = null
         AdhanPlayerService.stateListener = null
         adhanChannel = null
         super.onDestroy()

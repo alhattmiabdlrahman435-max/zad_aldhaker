@@ -32,11 +32,17 @@ android {
 
     defaultConfig {
         applicationId = "com.zadaldhaker.app"
-        minSdk = flutter.minSdkVersion
+        minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         multiDexEnabled = true
+    }
+
+    packaging {
+        jniLibs {
+            keepDebugSymbols += setOf("**/libonnxruntime.so")
+        }
     }
 
     signingConfigs {
@@ -51,6 +57,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            ndk {
+                abiFilters += listOf("arm64-v8a")
+            }
+        }
         release {
             if (hasReleaseKeystore) {
                 signingConfig = signingConfigs.getByName("release")

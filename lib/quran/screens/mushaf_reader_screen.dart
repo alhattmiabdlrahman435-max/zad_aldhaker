@@ -9,8 +9,12 @@ import '../../ramadan/models/ramadan_models.dart';
 import '../../theme/app_colors.dart';
 import '../models/quran_models.dart';
 import '../models/quran_surah_metadata.dart';
+import '../services/quran_audio_service.dart';
+import '../services/quran_review_controller.dart';
 import '../services/quran_storage_service.dart';
 import '../services/quran_tafsir_service.dart';
+import '../services/quran_voice_recitation_service.dart';
+import '../widgets/quran_audio_player_bar.dart';
 import '../widgets/sanaa_mushaf_chrome.dart';
 
 /// Complete offline 604-page Madinah Mushaf reader with two-page tablet spread,
@@ -46,26 +50,280 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   int? _selectedSurah;
   int? _selectedAyah;
   int? _selectedWordIndex;
+  bool _playerBarOpen = false;
+
+  final QuranAudioService _audio = QuranAudioService.instance;
+  final QuranVoiceRecitationService _voice =
+      QuranVoiceRecitationService.instance;
+  final QuranReviewController _reviewController = QuranReviewController();
 
   PageController? _pageController;
   final ItemScrollController _surahScrollController = ItemScrollController();
   final ItemPositionsListener _surahPositionsListener =
       ItemPositionsListener.create();
   Timer? _saveDebounce;
+  Timer? _voiceAutoTurnTimer;
+  Timer? _testAyahAudioTriggerTimer;
+  String? _lastAutoPlayedTestAyahKey;
 
   @override
   void initState() {
     super.initState();
     _surahPositionsListener.itemPositions.addListener(_onSurahListScrolled);
+    _audio.addListener(_onAudioSessionVisibilityChanged);
+    _audio.onActiveAyahChanged = _handleActiveAudioAyahChanged;
+    _voice.onWordRecited = _handleUserVoiceWordRecited;
+    _voice.onMistake = _handleUserVoiceMistake;
+    _voice.onMistakeResolved = _handleUserVoiceMistakeResolved;
+    _voice.onCursorMoved = _handleUserVoiceCursorMoved;
     _initReader();
   }
 
   @override
   void dispose() {
     _saveDebounce?.cancel();
+    _voiceAutoTurnTimer?.cancel();
+    _testAyahAudioTriggerTimer?.cancel();
     _surahPositionsListener.itemPositions.removeListener(_onSurahListScrolled);
+    _audio.removeListener(_onAudioSessionVisibilityChanged);
+    if (_audio.onActiveAyahChanged == _handleActiveAudioAyahChanged) {
+      _audio.onActiveAyahChanged = null;
+    }
+    if (_voice.onWordRecited == _handleUserVoiceWordRecited) {
+      _voice.onWordRecited = null;
+    }
+    if (_voice.onMistake == _handleUserVoiceMistake) {
+      _voice.onMistake = null;
+    }
+    if (_voice.onMistakeResolved == _handleUserVoiceMistakeResolved) {
+      _voice.onMistakeResolved = null;
+    }
+    if (_voice.onCursorMoved == _handleUserVoiceCursorMoved) {
+      _voice.onCursorMoved = null;
+    }
+    unawaited(_voice.stopListening());
+    _reviewController.dispose();
     _pageController?.dispose();
     super.dispose();
+  }
+
+  void _handleUserVoiceWordRecited(
+    int surah,
+    int ayah,
+    int revealedWordsCount,
+    int totalWordsInAyah,
+    bool isLastOnPage,
+  ) {
+    if (!mounted) return;
+    _reviewController.revealWordsProgress(
+      surah,
+      ayah,
+      revealedWordsCount: revealedWordsCount,
+      totalWordsInAyah: totalWordsInAyah,
+      alsoRevealPrecedingOnPage: true,
+      bypassMistakeHold:
+          !_settings.strictCorrectionHold ||
+          _settings.reviewMode == QuranReviewMode.voiceFollowOnly,
+    );
+
+    if (_settings.reviewMode == QuranReviewMode.testBeforeAudio) {
+      final ayahCompleted = revealedWordsCount >= totalWordsInAyah;
+      if (!ayahCompleted) {
+        _testAyahAudioTriggerTimer?.cancel();
+        return;
+      }
+      if (_settings.strictCorrectionHold &&
+          _reviewController.currentMistake != null) {
+        return;
+      }
+      final completedKey = '$surah:$ayah';
+      if (_lastAutoPlayedTestAyahKey == completedKey) return;
+
+      _testAyahAudioTriggerTimer?.cancel();
+      _testAyahAudioTriggerTimer = Timer(
+        const Duration(milliseconds: 550),
+        () => unawaited(
+          _playCompletedTestAyahAndPrepareNext(
+            surah,
+            ayah,
+            totalWordsInAyah,
+            isLastOnPage,
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (isLastOnPage &&
+        _settings.autoTurnPage &&
+        _settings.readingMode == QuranReadingMode.mushafPage &&
+        _currentPage < totalPagesCount) {
+      final nextPage = _currentPage + 1;
+      _voiceAutoTurnTimer?.cancel();
+      _voiceAutoTurnTimer = Timer(const Duration(milliseconds: 900), () {
+        if (!mounted || !_voice.isActive) return;
+        _reviewController.resetPage(nextPage);
+        _jumpToLocation(page: nextPage);
+        _voice.bindToPage(
+          nextPage,
+          startAyahIdx: 0,
+          isTajweed: _settings.isTajweed,
+        );
+      });
+    }
+  }
+
+  Future<void> _playCompletedTestAyahAndPrepareNext(
+    int surah,
+    int ayah,
+    int totalWordsInAyah,
+    bool isLastOnPage,
+  ) async {
+    if (!mounted || _settings.reviewMode != QuranReviewMode.testBeforeAudio) {
+      return;
+    }
+    if (_settings.strictCorrectionHold &&
+        _reviewController.currentMistake != null) {
+      return;
+    }
+    final completedKey = '$surah:$ayah';
+    if (_lastAutoPlayedTestAyahKey == completedKey) return;
+    if (!_reviewController.isAyahRevealed(surah, ayah) &&
+        _reviewController.revealedWordCount(surah, ayah) < totalWordsInAyah) {
+      return;
+    }
+
+    _lastAutoPlayedTestAyahKey = completedKey;
+    await _voice.stopListening();
+    if (!mounted || _settings.reviewMode != QuranReviewMode.testBeforeAudio) {
+      return;
+    }
+
+    await _audio.playSingleAyah(
+      surah: surah,
+      ayah: ayah,
+      isTajweed: _settings.isTajweed,
+      onCompleted: () => _onCompletedTestAyahAudio(surah, ayah, isLastOnPage),
+    );
+  }
+
+  void _onCompletedTestAyahAudio(int surah, int ayah, bool isLastOnPage) {
+    if (!mounted || _settings.reviewMode != QuranReviewMode.testBeforeAudio) {
+      return;
+    }
+    if (isLastOnPage) {
+      if (_settings.autoTurnPage &&
+          _settings.readingMode == QuranReadingMode.mushafPage &&
+          _currentPage < totalPagesCount) {
+        final nextPage = _currentPage + 1;
+        _lastAutoPlayedTestAyahKey = null;
+        _reviewController.resetPage(nextPage);
+        _jumpToLocation(page: nextPage);
+        unawaited(
+          _voice.startListening(
+            pageNumber: nextPage,
+            startAyahIdx: 0,
+            isTajweed: _settings.isTajweed,
+          ),
+        );
+      }
+      return;
+    }
+
+    final pairs = <(int, int)>[];
+    for (final range in getPageData(_currentPage)) {
+      final s = (range['surah'] as num).toInt();
+      final start = (range['start'] as num).toInt();
+      final end = (range['end'] as num).toInt();
+      for (int a = start; a <= end; a++) {
+        pairs.add((s, a));
+      }
+    }
+    final idx = pairs.indexWhere((e) => e.$1 == surah && e.$2 == ayah);
+    if (idx < 0 || idx + 1 >= pairs.length) return;
+
+    final nextIdx = idx + 1;
+    final nextPair = pairs[nextIdx];
+    _reviewController.setCursor(nextPair.$1, nextPair.$2, 0);
+    unawaited(
+      _voice.startListening(
+        pageNumber: _currentPage,
+        startAyahIdx: nextIdx,
+        isTajweed: _settings.isTajweed,
+      ),
+    );
+  }
+
+  void _handleUserVoiceMistake(QuranRecitationMistake mistake) {
+    if (!mounted) return;
+    if (_settings.reviewMode == QuranReviewMode.voiceFollowOnly) return;
+    if (appHapticsNotifier.value) {
+      unawaited(_voice.triggerErrorVibration());
+    }
+    _reviewController.reportMistake(
+      mistake,
+      rollBackProgress: _settings.strictCorrectionHold,
+    );
+  }
+
+  void _handleUserVoiceMistakeResolved(int surah, int ayah, int wordIndex) {
+    if (!mounted) return;
+    _reviewController.clearMistakeAt(surah, ayah, wordIndex, notify: false);
+  }
+
+  void _handleUserVoiceCursorMoved(int surah, int ayah, int wordIndex) {
+    if (!mounted) return;
+    _reviewController.setCursor(surah, ayah, wordIndex);
+  }
+
+  void _onAudioSessionVisibilityChanged() {
+    if (!mounted) return;
+    if (_audio.hasActiveSession &&
+        !_audio.isSingleAyahTestMode &&
+        !_playerBarOpen) {
+      setState(() {
+        _playerBarOpen = true;
+      });
+    }
+  }
+
+  void _handleActiveAudioAyahChanged(int surah, int ayah) {
+    if (!mounted) return;
+    _reviewController.revealAyah(surah, ayah);
+
+    final targetPage = getPageNumber(surah, ayah).clamp(1, totalPagesCount);
+    if (_settings.autoTurnPage) {
+      if (_settings.readingMode == QuranReadingMode.mushafPage) {
+        if (targetPage != _currentPage) {
+          setState(() {
+            _currentPage = targetPage;
+            _currentSurah = surah;
+          });
+          if (_pageController != null && _pageController!.hasClients) {
+            _pageController!.animateToPage(
+              targetPage - 1,
+              duration: const Duration(milliseconds: 360),
+              curve: Curves.easeInOutCubic,
+            );
+          }
+        }
+      } else {
+        if (surah != _currentSurah) {
+          setState(() {
+            _currentSurah = surah;
+            _currentPage = targetPage;
+          });
+        }
+        if (_surahScrollController.isAttached) {
+          _surahScrollController.scrollTo(
+            index: ayah,
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeOutCubic,
+            alignment: 0.18,
+          );
+        }
+      }
+    }
   }
 
   Future<void> _initReader() async {
@@ -106,6 +364,15 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     if (!mounted) return;
     _pageController?.dispose();
     _pageController = PageController(initialPage: startPage - 1);
+    unawaited(_audio.applyReaderSettings(settings));
+    _voice.setStrictHoldOnMistake(settings.strictCorrectionHold);
+    _voice.setSingleAyahGate(
+      settings.reviewMode == QuranReviewMode.testBeforeAudio,
+    );
+    _voice.setTrackingOnlyNoMistakes(
+      settings.reviewMode == QuranReviewMode.voiceFollowOnly,
+    );
+    unawaited(_voice.warmUp(highAccuracy: settings.useHighAccuracyVoiceModel));
 
     setState(() {
       _settings = settings;
@@ -115,6 +382,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       _currentSurah = startSurah;
       _selectedSurah = selSurah;
       _selectedAyah = selAyah;
+      _playerBarOpen = _audio.hasActiveSession;
       _isLoading = false;
     });
 
@@ -185,6 +453,15 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       _currentPage = clamped;
       _currentSurah = firstSurah;
     });
+    if (_voice.isActive &&
+        _settings.reviewMode == QuranReviewMode.revealWithUserVoice) {
+      final prog = _reviewController.pageProgress(clamped);
+      _voice.bindToPage(
+        clamped,
+        startAyahIdx: prog.revealed,
+        isTajweed: _settings.isTajweed,
+      );
+    }
     _scheduleSaveLastRead(
       pageNumber: clamped,
       surahNumber: firstSurah,
@@ -271,6 +548,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
 
   Future<void> _updateSettings(QuranReaderSettings next) async {
     final editionChanged = next.edition != _settings.edition;
+    final enteringReview =
+        next.reviewMode.isEnabled && !_settings.reviewMode.isEnabled;
     int newPage = _currentPage;
 
     if (editionChanged) {
@@ -284,11 +563,171 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       _pageController = PageController(initialPage: newPage - 1);
     }
 
+    if (enteringReview) {
+      _reviewController.resetPage(newPage);
+    }
+    if (!next.reviewMode.usesVoiceMic) {
+      _testAyahAudioTriggerTimer?.cancel();
+      _lastAutoPlayedTestAyahKey = null;
+      if (_voice.isActive) {
+        unawaited(_voice.stopListening());
+      }
+    }
+    _voice.setSingleAyahGate(
+      next.reviewMode == QuranReviewMode.testBeforeAudio,
+    );
+    _voice.setTrackingOnlyNoMistakes(
+      next.reviewMode == QuranReviewMode.voiceFollowOnly,
+    );
+
+    final updated = next.copyWith(lastPage: newPage, lastSurah: _currentSurah);
     setState(() {
-      _settings = next.copyWith(lastPage: newPage, lastSurah: _currentSurah);
+      _settings = updated;
       _currentPage = newPage;
     });
-    await QuranStorageService.saveSettings(_settings);
+    unawaited(_audio.applyReaderSettings(updated));
+    await QuranStorageService.saveSettings(updated);
+  }
+
+  Future<void> _playFromAyah(
+    int surah,
+    int ayah, {
+    QuranAyahRange? customRange,
+  }) async {
+    _hapticLight();
+    setState(() {
+      _playerBarOpen = true;
+    });
+    await _audio.playFromAyah(
+      surah: surah,
+      ayah: ayah,
+      currentPage: _currentPage,
+      isTajweed: _settings.isTajweed,
+      customRange: customRange,
+    );
+  }
+
+  Future<void> _startPageReviewWithVoice([
+    QuranReviewMode targetMode = QuranReviewMode.revealWithUserVoice,
+  ]) async {
+    _hapticMedium();
+    _testAyahAudioTriggerTimer?.cancel();
+    _lastAutoPlayedTestAyahKey = null;
+    if (_audio.hasActiveSession) {
+      await _audio.stop();
+    }
+    _reviewController.resetPage(_currentPage);
+    if (_settings.reviewMode != targetMode) {
+      await _updateSettings(_settings.copyWith(reviewMode: targetMode));
+    }
+    _voice.setSingleAyahGate(targetMode == QuranReviewMode.testBeforeAudio);
+    _voice.setTrackingOnlyNoMistakes(
+      targetMode == QuranReviewMode.voiceFollowOnly,
+    );
+    await _voice.startListening(
+      pageNumber: _currentPage,
+      startAyahIdx: 0,
+      isTajweed: _settings.isTajweed,
+    );
+  }
+
+  Future<void> _toggleVoiceRecitation() async {
+    _hapticLight();
+    _testAyahAudioTriggerTimer?.cancel();
+    if (_voice.isActive ||
+        (_settings.reviewMode == QuranReviewMode.testBeforeAudio &&
+            _audio.hasActiveSession)) {
+      await _voice.stopListening();
+      if (_audio.hasActiveSession) {
+        await _audio.stop();
+      }
+      return;
+    }
+    if (_audio.hasActiveSession) {
+      await _audio.stop();
+    }
+    _voice.setSingleAyahGate(
+      _settings.reviewMode == QuranReviewMode.testBeforeAudio,
+    );
+    _voice.setTrackingOnlyNoMistakes(
+      _settings.reviewMode == QuranReviewMode.voiceFollowOnly,
+    );
+    final prog = _reviewController.pageProgress(_currentPage);
+    await _voice.startListening(
+      pageNumber: _currentPage,
+      startAyahIdx: prog.revealed,
+      isTajweed: _settings.isTajweed,
+    );
+  }
+
+  void _startPageReviewWithAudio() {
+    if (_voice.isActive) {
+      unawaited(_voice.stopListening());
+    }
+    _reviewController.resetPage(_currentPage);
+    if (!_settings.reviewMode.isEnabled ||
+        _settings.reviewMode == QuranReviewMode.tapToReveal ||
+        _settings.reviewMode.usesVoiceMic) {
+      _updateSettings(
+        _settings.copyWith(reviewMode: QuranReviewMode.revealWithAudio),
+      );
+    }
+    final firstSurah = _firstSurahOnPage(_currentPage);
+    final firstAyah = _firstAyahOnPage(_currentPage);
+    unawaited(_playFromAyah(firstSurah, firstAyah));
+  }
+
+  void _openAudioSettingsModal() {
+    final startSurah =
+        _audio.activeSurah ?? _selectedSurah ?? _firstSurahOnPage(_currentPage);
+    final startAyah =
+        _audio.activeAyah ?? _selectedAyah ?? _firstAyahOnPage(_currentPage);
+    showQuranAudioSettingsSheet(
+      context: context,
+      settings: _settings,
+      currentSurah: startSurah,
+      currentPage: _currentPage,
+      currentAyah: startAyah,
+      onUpdateSettings: _updateSettings,
+      onStartPlayback: (customRange) {
+        final s = customRange?.startSurah ?? startSurah;
+        final a = customRange?.startAyah ?? startAyah;
+        unawaited(_playFromAyah(s, a, customRange: customRange));
+      },
+    );
+  }
+
+  void _openReviewModeModal() {
+    showQuranReviewModeSheet(
+      context: context,
+      settings: _settings,
+      onSelectMode: (mode) {
+        _updateSettings(_settings.copyWith(reviewMode: mode));
+        if (mode.usesVoiceMic) {
+          unawaited(_startPageReviewWithVoice(mode));
+        }
+      },
+      onSelectHighAccuracyModel: (useFull) {
+        _updateSettings(
+          _settings.copyWith(useHighAccuracyVoiceModel: useFull),
+        );
+        unawaited(_voice.setHighAccuracyModel(useFull));
+      },
+      onSelectStrictHold: (strict) {
+        _updateSettings(
+          _settings.copyWith(strictCorrectionHold: strict),
+        );
+        _voice.setStrictHoldOnMistake(strict);
+      },
+      onResetAndStartVoice: () => unawaited(
+        _startPageReviewWithVoice(
+          _settings.reviewMode.usesVoiceMic
+              ? _settings.reviewMode
+              : QuranReviewMode.revealWithUserVoice,
+        ),
+      ),
+      onResetAndStartAudio: _startPageReviewWithAudio,
+    );
   }
 
   Future<void> _toggleBookmark(QuranBookmark bookmark) async {
@@ -342,16 +781,97 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       },
       onToggleBookmark: _toggleBookmark,
       onSyncKhatma: _activeKhatma != null ? _syncActiveKhatma : null,
+      onPlayAyah: () => _playFromAyah(surah, ayah),
     );
   }
 
   void _handleWordTap(int surah, int ayah, int wordIndex, String wordText) {
+    if (_settings.reviewMode.isEnabled) {
+      final hasMistake =
+          _reviewController.getMistakeAt(surah, ayah, wordIndex) != null;
+      if (hasMistake) {
+        _hapticLight();
+        unawaited(
+          _audio.playWord(
+            surah: surah,
+            ayah: ayah,
+            wordIndex: wordIndex,
+            isTajweed: _settings.isTajweed,
+          ),
+        );
+        final totalWords = QuranWordTokenHelper.getRenderedWordChunks(
+          surah,
+          ayah,
+          isTajweed: _settings.isTajweed,
+        ).length;
+        final isHoldingOnThis =
+            _reviewController.currentMistake?.surah == surah &&
+            _reviewController.currentMistake?.ayah == ayah &&
+            _reviewController.currentMistake?.wordIndex == wordIndex;
+        _reviewController.clearMistakeAt(surah, ayah, wordIndex);
+        if (isHoldingOnThis ||
+            !_reviewController.isWordRevealed(surah, ayah, wordIndex)) {
+          final nextRevealed = wordIndex + 1;
+          _reviewController.revealWordsProgress(
+            surah,
+            ayah,
+            revealedWordsCount: nextRevealed,
+            totalWordsInAyah: totalWords,
+            bypassMistakeHold: true,
+          );
+          _voice.syncCursorToAyah(
+            surah,
+            ayah,
+            wordIdx: nextRevealed >= totalWords ? 0 : nextRevealed,
+          );
+        }
+        return;
+      }
+
+      if (!_reviewController.isWordRevealed(surah, ayah, wordIndex)) {
+        _hapticMedium();
+        final totalWords = QuranWordTokenHelper.getRenderedWordChunks(
+          surah,
+          ayah,
+          isTajweed: _settings.isTajweed,
+        ).length;
+        if (_settings.reviewMode.usesVoiceMic) {
+          _reviewController.revealWordsProgress(
+            surah,
+            ayah,
+            revealedWordsCount: wordIndex + 1,
+            totalWordsInAyah: totalWords,
+            bypassMistakeHold: true,
+          );
+          _voice.syncCursorToAyah(
+            surah,
+            ayah,
+            wordIdx: (wordIndex + 1 >= totalWords) ? 0 : wordIndex + 1,
+          );
+        } else {
+          _reviewController.revealAyah(surah, ayah);
+        }
+        return;
+      }
+    }
+
     _hapticLight();
     setState(() {
       _selectedSurah = surah;
       _selectedAyah = ayah;
       _selectedWordIndex = wordIndex;
     });
+
+    if (_settings.playWordOnTap) {
+      unawaited(
+        _audio.playWord(
+          surah: surah,
+          ayah: ayah,
+          wordIndex: wordIndex,
+          isTajweed: _settings.isTajweed,
+        ),
+      );
+    }
 
     if (_settings.isTajweed) {
       showWordTajweedSheet(
@@ -360,6 +880,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         ayahNumber: ayah,
         wordIndex: wordIndex,
         wordText: wordText,
+        isTajweed: _settings.isTajweed,
+        onPlayAyah: () => _playFromAyah(surah, ayah),
         onOpenFullAyahSheet: () => _openAyahSheet(surah, ayah),
       );
     }
@@ -368,11 +890,15 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   List<HighlightVerse> _buildHighlights() {
     final paper = _settings.paperTheme;
     final list = <HighlightVerse>[];
+    final audioSurah = _audio.activeSurah;
+    final audioAyah = _audio.activeAyah;
 
     for (final bm in _bookmarks) {
       final isSelected =
           bm.surahNumber == _selectedSurah && bm.ayahNumber == _selectedAyah;
-      if (!isSelected) {
+      final isAudioActive =
+          bm.surahNumber == audioSurah && bm.ayahNumber == audioAyah;
+      if (!isSelected && !isAudioActive) {
         list.add(
           HighlightVerse(
             surah: bm.surahNumber,
@@ -384,7 +910,9 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       }
     }
 
-    if (_selectedSurah != null && _selectedAyah != null) {
+    if (_selectedSurah != null &&
+        _selectedAyah != null &&
+        !(_selectedSurah == audioSurah && _selectedAyah == audioAyah)) {
       final s = _selectedSurah!.clamp(1, totalSurahCount);
       final a = _selectedAyah!.clamp(1, getVerseCount(s));
       list.add(
@@ -393,6 +921,34 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
           verseNumber: a,
           page: getPageNumber(s, a),
           color: paper.highlightColor,
+        ),
+      );
+    }
+
+    if (audioSurah != null && audioAyah != null && _audio.hasActiveSession) {
+      final s = audioSurah.clamp(1, totalSurahCount);
+      final a = audioAyah.clamp(1, getVerseCount(s));
+      list.add(
+        HighlightVerse(
+          surah: s,
+          verseNumber: a,
+          page: getPageNumber(s, a),
+          color: _audio.isWaitingTestDelay
+              ? AppColors.accent
+              : AppColors.primary,
+        ),
+      );
+    } else if (_settings.reviewMode.isEnabled &&
+        _reviewController.cursorSurah != null &&
+        _reviewController.cursorAyah != null) {
+      final s = _reviewController.cursorSurah!.clamp(1, totalSurahCount);
+      final a = _reviewController.cursorAyah!.clamp(1, getVerseCount(s));
+      list.add(
+        HighlightVerse(
+          surah: s,
+          verseNumber: a,
+          page: getPageNumber(s, a),
+          color: AppColors.accent,
         ),
       );
     }
@@ -428,19 +984,6 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     }
 
     final highlights = _buildHighlights();
-    final wordHighlights =
-        (_selectedSurah != null &&
-                _selectedAyah != null &&
-                _selectedWordIndex != null)
-            ? [
-                WordHighlight(
-                  surah: _selectedSurah!,
-                  verseNumber: _selectedAyah!,
-                  wordIndex: _selectedWordIndex!,
-                  backgroundColor: AppColors.accent.withValues(alpha: 0.28),
-                ),
-              ]
-            : const <WordHighlight>[];
 
     final highlightStyle = AyahHighlightStyle(
       opacity: paper.isDark ? 0.28 : 0.24,
@@ -449,6 +992,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
 
     final surahNameAr = QuranSurahMetadata.nameAr(_currentSurah);
     final juzNum = getCurrentJuzNumberForPage(_currentPage);
+    final fallbackAyah = _selectedAyah ?? _firstAyahOnPage(_currentPage);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: paper.isDark
@@ -468,23 +1012,72 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                       ? _buildTopBar(paper, surahNameAr, juzNum)
                       : _buildMinimalPeekBar(paper, surahNameAr),
                 ),
+                if (_settings.reviewMode.isEnabled)
+                  ListenableBuilder(
+                    listenable: Listenable.merge([
+                      _reviewController.bannerNotifier,
+                      _voice,
+                    ]),
+                    builder: (context, _) {
+                      return QuranReviewModeBanner(
+                        paper: paper,
+                        settings: _settings,
+                        reviewController: _reviewController,
+                        currentPage: _currentPage,
+                        onStartAudioReview: _startPageReviewWithAudio,
+                        onToggleVoiceRecitation: () =>
+                            unawaited(_toggleVoiceRecitation()),
+                        onOpenReviewSheet: _openReviewModeModal,
+                        onExitReviewMode: () {
+                          unawaited(_voice.stopListening());
+                          _updateSettings(
+                            _settings.copyWith(reviewMode: QuranReviewMode.off),
+                          );
+                        },
+                      );
+                    },
+                  ),
                 Expanded(
                   child: Stack(
                     children: [
-                      if (_settings.readingMode == QuranReadingMode.mushafPage)
-                        _buildMushafPageView(
-                          paper: paper,
-                          highlights: highlights,
-                          wordHighlights: wordHighlights,
-                          highlightStyle: highlightStyle,
-                        )
-                      else
-                        _buildSurahListView(
-                          paper: paper,
-                          highlights: highlights,
-                          wordHighlights: wordHighlights,
-                          highlightStyle: highlightStyle,
-                        ),
+                      ListenableBuilder(
+                        listenable: Listenable.merge([_reviewController, _audio]),
+                        builder: (context, _) {
+                          final wordHighlights =
+                              _reviewController.buildWordHighlights(
+                            settings: _settings,
+                            paper: paper,
+                            currentPage: _currentPage,
+                            currentSurah: _currentSurah,
+                            activeAudioSurah:
+                                _audio.hasActiveSession ? _audio.activeSurah : null,
+                            activeAudioAyah:
+                                _audio.hasActiveSession ? _audio.activeAyah : null,
+                            activeAudioWordIndex: _audio.hasActiveSession
+                                ? _audio.activeWordIndex
+                                : null,
+                            speakingWord: _audio.speakingWord,
+                            selectedSurah: _selectedSurah,
+                            selectedAyah: _selectedAyah,
+                            selectedWordIndex: _selectedWordIndex,
+                          );
+                          if (_settings.readingMode ==
+                              QuranReadingMode.mushafPage) {
+                            return _buildMushafPageView(
+                              paper: paper,
+                              highlights: highlights,
+                              wordHighlights: wordHighlights,
+                              highlightStyle: highlightStyle,
+                            );
+                          }
+                          return _buildSurahListView(
+                            paper: paper,
+                            highlights: highlights,
+                            wordHighlights: wordHighlights,
+                            highlightStyle: highlightStyle,
+                          );
+                        },
+                      ),
                       if (_selectedSurah != null && _selectedAyah != null)
                         Positioned(
                           left: 14,
@@ -495,6 +1088,23 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                     ],
                   ),
                 ),
+                if (_playerBarOpen || _audio.hasActiveSession)
+                  ListenableBuilder(
+                    listenable: _audio,
+                    builder: (context, _) {
+                      return QuranAudioPlayerBar(
+                        paper: paper,
+                        settings: _settings,
+                        currentPage: _currentPage,
+                        currentSurah: _selectedSurah ?? _currentSurah,
+                        fallbackAyah: fallbackAyah,
+                        onOpenAudioSettings: _openAudioSettingsModal,
+                        onCloseBar: () {
+                          setState(() => _playerBarOpen = false);
+                        },
+                      );
+                    },
+                  ),
                 AnimatedSize(
                   duration: const Duration(milliseconds: 220),
                   curve: Curves.easeInOut,
@@ -1007,6 +1617,16 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                 ],
               ),
             ),
+            IconButton(
+              tooltip: 'تلاوة هذه الآية',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => _playFromAyah(surah, ayah),
+              icon: Icon(
+                CupertinoIcons.play_circle_fill,
+                color: paper.accentColor,
+                size: 21,
+              ),
+            ),
             TextButton.icon(
               style: TextButton.styleFrom(
                 foregroundColor: paper.accentColor,
@@ -1132,6 +1752,58 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
+                _DockChipButton(
+                  paper: paper,
+                  icon: _audio.isPlaying
+                      ? CupertinoIcons.pause_fill
+                      : CupertinoIcons.speaker_2_fill,
+                  label: _audio.isPlaying ? 'التلاوة جارية' : 'التلاوة',
+                  isActive: _playerBarOpen || _audio.hasActiveSession,
+                  onTap: () {
+                    _hapticLight();
+                    if (_playerBarOpen && !_audio.hasActiveSession) {
+                      _openAudioSettingsModal();
+                    } else if (!_playerBarOpen) {
+                      setState(() => _playerBarOpen = true);
+                      final s =
+                          _selectedSurah ?? _firstSurahOnPage(_currentPage);
+                      final a =
+                          _selectedAyah ?? _firstAyahOnPage(_currentPage);
+                      unawaited(_playFromAyah(s, a));
+                    } else {
+                      final s = _audio.activeSurah ??
+                          _selectedSurah ??
+                          _firstSurahOnPage(_currentPage);
+                      final a = _audio.activeAyah ??
+                          _selectedAyah ??
+                          _firstAyahOnPage(_currentPage);
+                      unawaited(
+                        _audio.togglePlayPause(
+                          fallbackSurah: s,
+                          fallbackAyah: a,
+                          currentPage: _currentPage,
+                          isTajweed: _settings.isTajweed,
+                        ),
+                      );
+                    }
+                  },
+                ),
+                const SizedBox(width: 8),
+                _DockChipButton(
+                  paper: paper,
+                  icon: _settings.reviewMode.isEnabled
+                      ? CupertinoIcons.eye_slash_fill
+                      : CupertinoIcons.eye_slash,
+                  label: _settings.reviewMode.isEnabled
+                      ? _settings.reviewMode.shortLabelAr
+                      : 'المراجعة',
+                  isActive: _settings.reviewMode.isEnabled,
+                  onTap: () {
+                    _hapticLight();
+                    _openReviewModeModal();
+                  },
+                ),
+                const SizedBox(width: 8),
                 _DockChipButton(
                   paper: paper,
                   icon: _settings.readingMode == QuranReadingMode.mushafPage
