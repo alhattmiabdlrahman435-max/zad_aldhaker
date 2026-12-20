@@ -1,0 +1,1353 @@
+{
+  "schema_version": "1.0.0-pilot",
+  "mushaf": {
+    "id": "qaloon_shatibiyyah_tayyibah_nahhas",
+    "title": "مصحف قالون من الشاطبية والطيبة",
+    "author": "الشيخ علي بن محمد توفيق النحاس",
+    "qari": "نافع المدني",
+    "rawi": "قالون عن نافع",
+    "tariq": [
+      "الشاطبية",
+      "الطيبة"
+    ],
+    "ayah_numbering": "العدّ المدني (QaloonData v10 — 6214 آية)",
+    "total_surahs": 114,
+    "total_ayahs": 6214,
+    "text_source": "مجمع الملك فهد — QaloonData v10",
+    "notes_source": "1.مصحف قالون من الشاطبية والطيبة.pdf (عبر Qaloon_Delivery)",
+    "pdf_reference": "1.مصحف قالون من الشاطبية والطيبة.pdf",
+    "font": {
+      "family": "QaloonPilot",
+      "ttf_file": "fonts/qaloon.ttf",
+      "woff2_file": "fonts/qaloon.woff2"
+    },
+    "usage_permission_note": "تم الحصول على إذن شخصي من الشيخ علي النحاس للاستخدام الرقمي داخل التطبيق فقط (وفق إفادة صاحب المشروع). لا يشمل إعادة توزيع ملفات PDF الأصلية أو البيع.",
+    "scientific_approval_status": "UNAPPROVED_PILOT"
+  },
+  "pilot_notice": "عينة تجريبية من مصحف قالون فقط — غير معتمدة علمياً بعد. تحتوي على جميع حالات البيانات لأغراض التحقق والاختبار.",
+  "stats": {
+    "total_notes": 20,
+    "by_verification_status": {
+      "AUTO_MATCHED": 9,
+      "NEEDS_REVIEW": 6,
+      "GENERAL_NOTE": 5
+    },
+    "human_verified_count": 0,
+    "possible_duplicate_count": 2
+  },
+  "surahs": [
+    {
+      "number": 1,
+      "name": "الفاتحة",
+      "ayah_count": 7,
+      "ayahs": [
+        {
+          "number": 1,
+          "text": "اِ۬لْحَمْدُ لِلهِ رَبِّ اِ۬لْعَٰلَمِينَ"
+        },
+        {
+          "number": 2,
+          "text": "اَ۬لرَّحْمَٰنِ اِ۬لرَّحِيمِ"
+        },
+        {
+          "number": 3,
+          "text": "مَلِكِ يَوْمِ اِ۬لدِّينِۖ"
+        },
+        {
+          "number": 4,
+          "text": "إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُۖ"
+        },
+        {
+          "number": 5,
+          "text": "اُ۪هْدِنَا اَ۬لصِّرَٰطَ اَ۬لْمُسْتَقِيمَ"
+        },
+        {
+          "number": 6,
+          "text": "صِرَٰطَ اَ۬لذِينَ أَنْعَمْتَ عَلَيْهِمْ"
+        },
+        {
+          "number": 7,
+          "text": "غَيْرِ اِ۬لْمَغْضُوبِ عَلَيْهِمْ وَلَا اَ۬لضَّآلِّينَۖ"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "name": "البقرة",
+      "ayah_count": 14,
+      "ayahs": [
+        {
+          "number": 1,
+          "text": "أَلَٓمِّٓۖ ذَٰلِكَ اَ۬لْكِتَٰبُ لَا رَيْبَۖ فِيهِ هُدىٗ لِّلْمُتَّقِينَ"
+        },
+        {
+          "number": 2,
+          "text": "اَ۬لذِينَ يُؤْمِنُونَ بِالْغَيْبِ وَيُقِيمُونَ اَ۬لصَّلَوٰةَ وَمِمَّا رَزَقْنَٰهُمْ يُنفِقُونَۖ"
+        },
+        {
+          "number": 3,
+          "text": "وَالذِينَ يُؤْمِنُونَ بِمَا أُنزِلَ إِلَيْكَ وَمَا أُنزِلَ مِن قَبْلِكَ وَبِالْأٓخِرَةِ هُمْ يُوقِنُونَ"
+        },
+        {
+          "number": 4,
+          "text": "أُوْلَٰٓئِكَ عَلَىٰ هُدىٗ مِّن رَّبِّهِمْۖ وَأُوْلَٰٓئِكَ هُمُ اُ۬لْمُفْلِحُونَۖ"
+        },
+        {
+          "number": 5,
+          "text": "إِنَّ اَ۬لذِينَ كَفَرُواْ سَوَآءٌ عَلَيْهِمْ ءَٰا۬نذَرْتَهُمْ أَمْ لَمْ تُنذِرْهُمْ لَا يُؤْمِنُونَۖ"
+        },
+        {
+          "number": 6,
+          "text": "خَتَمَ اَ۬للَّهُ عَلَىٰ قُلُوبِهِمْ وَعَلَىٰ سَمْعِهِمْۖ وَعَلَىٰ أَبْصَٰرِهِمْ غِشَٰوَةٞۖ وَلَهُمْ عَذَابٌ عَظِيمٞۖ"
+        },
+        {
+          "number": 7,
+          "text": "وَمِنَ اَ۬لنَّاسِ مَنْ يَّقُولُ ءَامَنَّا بِاللَّهِ وَبِالْيَوْمِ اِ۬لْأٓخِرِ وَمَا هُم بِمُؤْمِنِينَۖ"
+        },
+        {
+          "number": 8,
+          "text": "يُخَٰدِعُونَ اَ۬للَّهَ وَالذِينَ ءَامَنُواْ وَمَا يُخَٰدِعُونَ إِلَّا أَنفُسَهُمْ وَمَا يَشْعُرُونَۖ"
+        },
+        {
+          "number": 9,
+          "text": "فِے قُلُوبِهِم مَّرَضٞ فَزَادَهُمُ اُ۬للَّهُ مَرَضاٗۖ وَلَهُمْ عَذَابٌ أَلِيمُۢ بِمَا كَانُواْ يُكَذِّبُونَۖ"
+        },
+        {
+          "number": 10,
+          "text": "وَإِذَا قِيلَ لَهُمْ لَا تُفْسِدُواْ فِے اِ۬لْأَرْضِ قَالُواْ إِنَّمَا نَحْنُ مُصْلِحُونَۖ"
+        },
+        {
+          "number": 12,
+          "text": "وَإِذَا قِيلَ لَهُمْ ءَامِنُواْ كَمَا ءَامَنَ اَ۬لنَّاسُ قَالُواْ أَنُؤْمِنُ كَمَا ءَامَنَ اَ۬لسُّفَهَآءُۖ اَ۬لَا إِنَّهُمْ هُمُ اُ۬لسُّفَهَآءُ وَلَٰكِن لَّا يَعْلَمُونَۖ"
+        },
+        {
+          "number": 30,
+          "text": "وَعَلَّمَ ءَادَمَ اَ۬لْأَسْمَآءَ كُلَّهَا ثُمَّ عَرَضَهُمْ عَلَى اَ۬لْمَلَٰٓئِكَةِ فَقَالَ أَنۢبِـُٔونِے بِأَسْمَآءِ هَٰؤُلَآ۟ إِن كُنتُمْ صَٰدِقِينَۖ"
+        },
+        {
+          "number": 84,
+          "text": "ثُمَّ أَنتُمْ هَٰؤُلَآءِ تَقْتُلُونَ أَنفُسَكُمْ وَتُخْرِجُونَ فَرِيقاٗ مِّنكُم مِّن دِيَٰرِهِمْ تَظَّٰهَرُونَ عَلَيْهِم بِالْإِثْمِ وَالْعُدْوَٰنِۖ ۞ وَإِنْ يَّأْتُوكُمْ أُسَٰرَىٰ تُفَٰدُوهُمْ وَهْوَ مُحَرَّمٌ عَلَيْكُمْ إِخْرَاجُهُمْۖ أَفَتُؤْمِنُونَ بِبَعْضِ اِ۬لْكِتَٰبِ وَتَكْفُرُونَ بِبَعْضٖۖ فَمَا جَزَآءُ مَنْ يَّفْعَلُ ذَٰلِكَ مِنكُمْ إِلَّا خِزْيٞ فِے اِ۬لْحَيَوٰةِ اِ۬لدُّنْيَاۖ وَيَوْمَ اَ۬لْقِيَٰمَةِ يُرَدُّونَ إِلَىٰ أَشَدِّ اِ۬لْعَذَابِۖ وَمَا اَ۬للَّهُ بِغَٰفِلٍ عَمَّا يَعْمَلُونَۖ"
+        },
+        {
+          "number": 90,
+          "text": "وَإِذَا قِيلَ لَهُمْ ءَامِنُواْ بِمَا أَنزَلَ اَ۬للَّهُ قَالُواْ نُؤْمِنُ بِمَا أُنزِلَ عَلَيْنَا وَيَكْفُرُونَ بِمَا وَرَآءَهُۥ وَهْوَ اَ۬لْحَقُّ مُصَدِّقاٗ لِّمَا مَعَهُمْۖ قُلْ فَلِمَ تَقْتُلُونَ أَنۢبِئَآءَ اَ۬للَّهِ مِن قَبْلُ إِن كُنتُم مُّؤْمِنِينَۖ"
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "name": "المائدة",
+      "ayah_count": 1,
+      "ayahs": [
+        {
+          "number": 59,
+          "text": "يَٰأَيُّهَا اَ۬لذِينَ ءَامَنُواْ لَا تَتَّخِذُواْ اُ۬لذِينَ اَ۪تَّخَذُواْ دِينَكُمْ هُزُؤاٗ وَلَعِباٗ مِّنَ اَ۬لذِينَ أُوتُواْ اُ۬لْكِتَٰبَ مِن قَبْلِكُمْ وَالْكُفَّارَ أَوْلِيَآءَۖ وَاتَّقُواْ اُ۬للَّهَ إِن كُنتُم مُّؤْمِنِينَۖ"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    {
+      "id": "p0003-0",
+      "surah": 1,
+      "ayah": 3,
+      "ayah_kufi_in_pdf": 4,
+      "word": "مَلِكِ",
+      "word_position": {
+        "start_index": 0,
+        "end_index": 0,
+        "mapping_reliable": true
+      },
+      "note_text": "بحذف الألف",
+      "tayyiba_text": null,
+      "prefix": null,
+      "note_type": "word_margin",
+      "tariq_source": "shatibiyya",
+      "semantic_color": {
+        "primary_hex": "#000000",
+        "category": "standard_margin",
+        "label_ar": "نص هامش اعتيادي",
+        "all_extracted_hex": [
+          "#000000"
+        ]
+      },
+      "page": 2,
+      "coordinates": {
+        "pdf_page": 3,
+        "page_width_pt": 484.8,
+        "page_height_pt": 700.2,
+        "note_y_pt": 123.7,
+        "is_footnote": false,
+        "bbox_pt": null,
+        "coordinates_reliable": true
+      },
+      "verification_status": "AUTO_MATCHED",
+      "legacy_status": "verified",
+      "confidence": 0.95,
+      "match_reason": "exact_normalized_word_match_in_page_window",
+      "possible_duplicate": false,
+      "duplicate_group_ids": [],
+      "other_candidates": [],
+      "data_source": "Qaloon_Delivery/data/quran_qaloon.json + tools/work/m1_extracted.json",
+      "pdf_reference": {
+        "file": "1.مصحف قالون من الشاطبية والطيبة.pdf",
+        "pdf_page": 3,
+        "printed_page": 2
+      },
+      "review_date": null,
+      "reviewer_id": null,
+      "reviewer_comment": null,
+      "edit_history": [],
+      "original_extracted": {
+        "word_raw": "مَـلِكِ",
+        "note_text": "بحذف الألف",
+        "tayyiba_text": null,
+        "legacy_status": "verified",
+        "surah": 1,
+        "ayah": 3,
+        "word": "مَلِكِ"
+      }
+    },
+    {
+      "id": "p0003-2",
+      "surah": 1,
+      "ayah": 6,
+      "ayah_kufi_in_pdf": 6,
+      "word": "عَلَيْهِمْ",
+      "word_position": {
+        "start_index": 3,
+        "end_index": 3,
+        "mapping_reliable": true
+      },
+      "note_text": "الأولى رأس آية قالون ولا يعد البسملة آية",
+      "tayyiba_text": null,
+      "prefix": "و",
+      "note_type": "word_margin",
+      "tariq_source": "shatibiyya",
+      "semantic_color": {
+        "primary_hex": "#000000",
+        "category": "standard_margin",
+        "label_ar": "نص هامش اعتيادي",
+        "all_extracted_hex": [
+          "#000000"
+        ]
+      },
+      "page": 2,
+      "coordinates": {
+        "pdf_page": 3,
+        "page_width_pt": 484.8,
+        "page_height_pt": 700.2,
+        "note_y_pt": 242.7,
+        "is_footnote": false,
+        "bbox_pt": null,
+        "coordinates_reliable": true
+      },
+      "verification_status": "AUTO_MATCHED",
+      "legacy_status": "verified",
+      "confidence": 0.95,
+      "match_reason": "exact_normalized_word_match_in_page_window",
+      "possible_duplicate": false,
+      "duplicate_group_ids": [],
+      "other_candidates": [],
+      "data_source": "Qaloon_Delivery/data/quran_qaloon.json + tools/work/m1_extracted.json",
+      "pdf_reference": {
+        "file": "1.مصحف قالون من الشاطبية والطيبة.pdf",
+        "pdf_page": 3,
+        "printed_page": 2
+      },
+      "review_date": null,
+      "reviewer_id": null,
+      "reviewer_comment": null,
+      "edit_history": [],
+      "original_extracted": {
+        "word_raw": "عَلَي  هِ م  ۥ",
+        "note_text": "الأولى رأس آية قالون ولا يعد البسملة آية",
+        "tayyiba_text": null,
+        "legacy_status": "verified",
+        "surah": 1,
+        "ayah": 6,
+        "word": "عَلَيْهِمْ"
+      }
+    },
+    {
+      "id": "p0003-5",
+      "surah": 2,
+      "ayah": 1,
+      "ayah_kufi_in_pdf": 1,
+      "word": "أَلَٓمِّٓۖ",
+      "word_position": {
+        "start_index": 0,
+        "end_index": 0,
+        "mapping_reliable": true
+      },
+      "note_text": "لا يعدها المدني رأس آية فهي غير معدودة لقالون",
+      "tayyiba_text": null,
+      "prefix": null,
+      "note_type": "footnote",
+      "tariq_source": "shatibiyya",
+      "semantic_color": {
+        "primary_hex": "#000000",
+        "category": "standard_margin",
+        "label_ar": "نص هامش اعتيادي",
+        "all_extracted_hex": [
+          "#000000"
+        ]
+      },
+      "page": 2,
+      "coordinates": {
+        "pdf_page": 3,
+        "page_width_pt": 484.8,
+        "page_height_pt": 700.2,
+        "note_y_pt": 578.0,
+        "is_footnote": true,
+        "bbox_pt": null,
+        "coordinates_reliable": true
+      },
+      "verification_status": "AUTO_MATCHED",
+      "legacy_status": "verified",
+      "confidence": 0.95,
+      "match_reason": "exact_normalized_word_match_in_page_window",
+      "possible_duplicate": false,
+      "duplicate_group_ids": [],
+      "other_candidates": [],
+      "data_source": "Qaloon_Delivery/data/quran_qaloon.json + tools/work/m1_extracted.json",
+      "pdf_reference": {
+        "file": "1.مصحف قالون من الشاطبية والطيبة.pdf",
+        "pdf_page": 3,
+        "printed_page": 2
+      },
+      "review_date": null,
+      "reviewer_id": null,
+      "reviewer_comment": null,
+      "edit_history": [],
+      "original_extracted": {
+        "word_raw": "الٓمٓ",
+        "note_text": "لا يعدها المدني رأس آية فهي غير معدودة لقالون",
+        "tayyiba_text": null,
+        "legacy_status": "verified",
+        "surah": 2,
+        "ayah": 1,
+        "word": "أَلَٓمِّٓۖ"
+      }
+    },
+    {
+      "id": "p0003-3",
+      "surah": 2,
+      "ayah": 3,
+      "ayah_kufi_in_pdf": null,
+      "word": "بِمَا أُنزِلَ",
+      "word_position": {
+        "start_index": 2,
+        "end_index": 3,
+        "mapping_reliable": true
+      },
+      "note_text": "قالون يمد المنفصل بالمراتب الثلاث، بحركتين وثلاث وأربع والثاني يتبع الأول في المد. والمقدم قصر المنفصل حركتين",
+      "tayyiba_text": "والأوجه كلها في الطيبة",
+      "prefix": null,
+      "note_type": "word_margin",
+      "tariq_source": "both",
+      "semantic_color": {
+        "primary_hex": "#00b050",
+        "category": "tayyiba",
+        "label_ar": "مد التعظيم / زيادات الطيبة",
+        "all_extracted_hex": [
+          "#000000",
+          "#00b050"
+        ]
+      },
+      "page": 2,
+      "coordinates": {
+        "pdf_page": 3,
+        "page_width_pt": 484.8,
+        "page_height_pt": 700.2,
+        "note_y_pt": 378.3,
+        "is_footnote": false,
+        "bbox_pt": null,
+        "coordinates_reliable": true
+      },
+      "verification_status": "AUTO_MATCHED",
+      "legacy_status": "verified",
+      "confidence": 0.95,
+      "match_reason": "exact_normalized_word_match_in_page_window",
+      "possible_duplicate": false,
+      "duplicate_group_ids": [],
+      "other_candidates": [],
+      "data_source": "Qaloon_Delivery/data/quran_qaloon.json + tools/work/m1_extracted.json",
+      "pdf_reference": {
+        "file": "1.مصحف قالون من الشاطبية والطيبة.pdf",
+        "pdf_page": 3,
+        "printed_page": 2
+      },
+      "review_date": null,
+      "reviewer_id": null,
+      "reviewer_comment": null,
+      "edit_history": [],
+      "original_extracted": {
+        "word_raw": "بِمَآ أنزِلَ",
+        "note_text": "قالون يمد المنفصل بالمراتب الثلاث، بحركتين وثلاث وأربع والثاني يتبع الأول في المد. والمقدم قصر المنفصل حركتين",
+        "tayyiba_text": "والأوجه كلها في الطيبة",
+        "legacy_status": "verified",
+        "surah": 2,
+        "ayah": 3,
+        "word": "بِمَا أُنزِلَ"
+      }
+    },
+    {
+      "id": "p0003-4",
+      "surah": 2,
+      "ayah": 4,
+      "ayah_kufi_in_pdf": 5,
+      "word": "أُوْلَٰٓئِكَ",
+      "word_position": {
+        "start_index": 0,
+        "end_index": 0,
+        "mapping_reliable": true
+      },
+      "note_text": "قالون يمدها بفويق القصر والتوسط، والثاني يتبع الأول في المد. والمقدم فويق القصر أو التوسط من الشاطبية",
+      "tayyiba_text": "والأوجه كلها في الطيبة",
+      "prefix": null,
+      "note_type": "word_margin",
+      "tariq_source": "both",
+      "semantic_color": {
+        "primary_hex": "#00b050",
+        "category": "tayyiba",
+        "label_ar": "مد التعظيم / زيادات الطيبة",
+        "all_extracted_hex": [
+          "#000000",
+          "#00b050"
+        ]
+      },
+      "page": 2,
+      "coordinates": {
+        "pdf_page": 3,
+        "page_width_pt": 484.8,
+        "page_height_pt": 700.2,
+        "note_y_pt": 486.0,
+        "is_footnote": false,
+        "bbox_pt": null,
+        "coordinates_reliable": true
+      },
+      "verification_status": "AUTO_MATCHED",
+      "legacy_status": "verified",
+      "confidence": 0.95,
+      "match_reason": "exact_normalized_word_match_in_page_window",
+      "possible_duplicate": false,
+      "duplicate_group_ids": [],
+      "other_candidates": [],
+      "data_source": "Qaloon_Delivery/data/quran_qaloon.json + tools/work/m1_extracted.json",
+      "pdf_reference": {
+        "file": "1.مصحف قالون من الشاطبية والطيبة.pdf",
+        "pdf_page": 3,
+        "printed_page": 2
+      },
+      "review_date": null,
+      "reviewer_id": null,
+      "reviewer_comment": null,
+      "edit_history": [],
+      "original_extracted": {
+        "word_raw": "أوْلََٰٓئِكَ",
+        "note_text": "قالون يمدها بفويق القصر والتوسط، والثاني يتبع الأول في المد. والمقدم فويق القصر أو التوسط من الشاطبية",
+        "tayyiba_text": "والأوجه كلها في الطيبة",
+        "legacy_status": "verified",
+        "surah": 2,
+        "ayah": 4,
+        "word": "أُوْلَٰٓئِكَ"
+      }
+    },
+    {
+      "id": "p0004-3",
+      "surah": 2,
+      "ayah": 12,
+      "ayah_kufi_in_pdf": 13,
+      "word": "هُمُ اُ۬لسُّفَهَآءُ وَلَٰكِن",
+      "word_position": {
+        "start_index": 14,
+        "end_index": 16,
+        "mapping_reliable": true
+      },
+      "note_text": "قالون بالإبدال واواً مفتتوحة وصلاً",
+      "tayyiba_text": null,
+      "prefix": null,
+      "note_type": "word_margin",
+      "tariq_source": "shatibiyya",
+      "semantic_color": {
+        "primary_hex": "#000000",
+        "category": "standard_margin",
+        "label_ar": "نص هامش اعتيادي",
+        "all_extracted_hex": [
+          "#000000"
+        ]
+      },
+      "page": 3,
+      "coordinates": {
+        "pdf_page": 4,
+        "page_width_pt": 484.8,
+        "page_height_pt": 700.2,
+        "note_y_pt": 371.7,
+        "is_footnote": false,
+        "bbox_pt": null,
+        "coordinates_reliable": true
+      },
+      "verification_status": "AUTO_MATCHED",
+      "legacy_status": "verified",
+      "confidence": 0.85,
+      "match_reason": "fuzzy_letters_plus_kufi_ayah_proximity",
+      "possible_duplicate": false,
+      "duplicate_group_ids": [],
+      "other_candidates": [],
+      "data_source": "Qaloon_Delivery/data/quran_qaloon.json + tools/work/m1_extracted.json",
+      "pdf_reference": {
+        "file": "1.مصحف قالون من الشاطبية والطيبة.pdf",
+        "pdf_page": 4,
+        "printed_page": 3
+      },
+      "review_date": null,
+      "reviewer_id": null,
+      "reviewer_comment": null,
+      "edit_history": [],
+      "original_extracted": {
+        "word_raw": "ٱلسُّفَهَآء  وَ لََ",
+        "note_text": "قالون بالإبدال واواً مفتتوحة وصلاً",
+        "tayyiba_text": null,
+        "legacy_status": "verified",
+        "surah": 2,
+        "ayah": 12,
+        "word": "هُمُ اُ۬لسُّفَهَآءُ وَلَٰكِن"
+      }
+    },
+    {
+      "id": "p0007-1",
+      "surah": 2,
+      "ayah": 30,
+      "ayah_kufi_in_pdf": 31,
+      "word": "هَٰؤُلَآ۟ إِن",
+      "word_position": {
+        "start_index": 11,
+        "end_index": 12,
+        "mapping_reliable": true
+      },
+      "note_text": "بِأ قالون بتسهيل الهمزة الأولى مع المد والقصر",
+      "tayyiba_text": null,
+      "prefix": null,
+      "note_type": "word_margin",
+      "tariq_source": "shatibiyya",
+      "semantic_color": {
+        "primary_hex": "#000000",
+        "category": "standard_margin",
+        "label_ar": "نص هامش اعتيادي",
+        "all_extracted_hex": [
+          "#000000"
+        ]
+      },
+      "page": 6,
+      "coordinates": {
+        "pdf_page": 7,
+        "page_width_pt": 484.8,
+        "page_height_pt": 700.2,
+        "note_y_pt": 207.4,
+        "is_footnote": false,
+        "bbox_pt": null,
+        "coordinates_reliable": true
+      },
+      "verification_status": "AUTO_MATCHED",
+      "legacy_status": "verified",
+      "confidence": 0.85,
+      "match_reason": "fuzzy_letters_plus_kufi_ayah_proximity",
+      "possible_duplicate": false,
+      "duplicate_group_ids": [],
+      "other_candidates": [],
+      "data_source": "Qaloon_Delivery/data/quran_qaloon.json + tools/work/m1_extracted.json",
+      "pdf_reference": {
+        "file": "1.مصحف قالون من الشاطبية والطيبة.pdf",
+        "pdf_page": 7,
+        "printed_page": 6
+      },
+      "review_date": null,
+      "reviewer_id": null,
+      "reviewer_comment": null,
+      "edit_history": [],
+      "original_extracted": {
+        "word_raw": "هََٰٓؤ لََٓ •إِن",
+        "note_text": "بِأ قالون بتسهيل الهمزة الأولى مع المد والقصر",
+        "tayyiba_text": null,
+        "legacy_status": "verified",
+        "surah": 2,
+        "ayah": 30,
+        "word": "هَٰؤُلَآ۟ إِن"
+      }
+    },
+    {
+      "id": "p0003-1",
+      "surah": 1,
+      "ayah": 6,
+      "ayah_kufi_in_pdf": null,
+      "word": "عَلَيْهِمْ",
+      "word_position": {
+        "start_index": 3,
+        "end_index": 3,
+        "mapping_reliable": true
+      },
+      "note_text": "لقالون في الميم وجهان بالصلة وعدمها، والمقدم الصلة",
+      "tayyiba_text": "والوجهان في الطيبة",
+      "prefix": null,
+      "note_type": "word_margin",
+      "tariq_source": "both",
+      "semantic_color": {
+        "primary_hex": "#00b050",
+        "category": "tayyiba",
+        "label_ar": "مد التعظيم / زيادات الطيبة",
+        "all_extracted_hex": [
+          "#000000",
+          "#00b050"
+        ]
+      },
+      "page": 2,
+      "coordinates": {
+        "pdf_page": 3,
+        "page_width_pt": 484.8,
+        "page_height_pt": 700.2,
+        "note_y_pt": 167.1,
+        "is_footnote": false,
+        "bbox_pt": null,
+        "coordinates_reliable": true
+      },
+      "verification_status": "NEEDS_REVIEW",
+      "legacy_status": "probable",
+      "confidence": 0.65,
+      "match_reason": "approximate_or_ambiguous_candidate_match",
+      "possible_duplicate": false,
+      "duplicate_group_ids": [],
+      "other_candidates": [
+        "1:7",
+        "2:5"
+      ],
+      "data_source": "Qaloon_Delivery/data/quran_qaloon.json + tools/work/m1_extracted.json",
+      "pdf_reference": {
+        "file": "1.مصحف قالون من الشاطبية والطيبة.pdf",
+        "pdf_page": 3,
+        "printed_page": 2
+      },
+      "review_date": null,
+      "reviewer_id": null,
+      "reviewer_comment": null,
+      "edit_history": [],
+      "original_extracted": {
+        "word_raw": "عَلَي  هِ م  ۥ",
+        "note_text": "لقالون في الميم وجهان بالصلة وعدمها، والمقدم الصلة",
+        "tayyiba_text": "والوجهان في الطيبة",
+        "legacy_status": "probable",
+        "surah": 1,
+        "ayah": 6,
+        "word": "عَلَيْهِمْ"
+      }
+    },
+    {
+      "id": "p0014-1",
+      "surah": 2,
+      "ayah": 84,
+      "ayah_kufi_in_pdf": null,
+      "word": "وَهْوَ",
+      "word_position": {
+        "start_index": 19,
+        "end_index": 19,
+        "mapping_reliable": true
+      },
+      "note_text": "قالون بإسكان الهاء",
+      "tayyiba_text": null,
+      "prefix": null,
+      "note_type": "word_margin",
+      "tariq_source": "shatibiyya",
+      "semantic_color": {
+        "primary_hex": "#000000",
+        "category": "standard_margin",
+        "label_ar": "نص هامش اعتيادي",
+        "all_extracted_hex": [
+          "#000000"
+        ]
+      },
+      "page": 13,
+      "coordinates": {
+        "pdf_page": 14,
+        "page_width_pt": 484.8,
+        "page_height_pt": 700.2,
+        "note_y_pt": 210.9,
+        "is_footnote": false,
+        "bbox_pt": null,
+        "coordinates_reliable": true
+      },
+      "verification_status": "NEEDS_REVIEW",
+      "legacy_status": "probable",
+      "confidence": 0.65,
+      "match_reason": "approximate_or_ambiguous_candidate_match",
+      "possible_duplicate": false,
+      "duplicate_group_ids": [],
+      "other_candidates": [
+        "2:90"
+      ],
+      "data_source": "Qaloon_Delivery/data/quran_qaloon.json + tools/work/m1_extracted.json",
+      "pdf_reference": {
+        "file": "1.مصحف قالون من الشاطبية والطيبة.pdf",
+        "pdf_page": 14,
+        "printed_page": 13
+      },
+      "review_date": null,
+      "reviewer_id": null,
+      "reviewer_comment": null,
+      "edit_history": [],
+      "original_extracted": {
+        "word_raw": "وَه  وَ",
+        "note_text": "قالون بإسكان الهاء",
+        "tayyiba_text": null,
+        "legacy_status": "probable",
+        "surah": 2,
+        "ayah": 84,
+        "word": "وَهْوَ"
+      }
+    },
+    {
+      "id": "p0015-1",
+      "surah": 2,
+      "ayah": 90,
+      "ayah_kufi_in_pdf": null,
+      "word": "أَنۢبِئَآءَ",
+      "word_position": {
+        "start_index": 23,
+        "end_index": 23,
+        "mapping_reliable": true
+      },
+      "note_text": "قالون بالهمزة بدل الياء",
+      "tayyiba_text": null,
+      "prefix": null,
+      "note_type": "word_margin",
+      "tariq_source": "shatibiyya",
+      "semantic_color": {
+        "primary_hex": "#000000",
+        "category": "standard_margin",
+        "label_ar": "نص هامش اعتيادي",
+        "all_extracted_hex": [
+          "#000000"
+        ]
+      },
+      "page": 14,
+      "coordinates": {
+        "pdf_page": 15,
+        "page_width_pt": 484.8,
+        "page_height_pt": 700.2,
+        "note_y_pt": 338.6,
+        "is_footnote": false,
+        "bbox_pt": null,
+        "coordinates_reliable": true
+      },
+      "verification_status": "NEEDS_REVIEW",
+      "legacy_status": "probable",
+      "confidence": 0.65,
+      "match_reason": "approximate_or_ambiguous_candidate_match",
+      "possible_duplicate": false,
+      "duplicate_group_ids": [],
+      "other_candidates": [],
+      "data_source": "Qaloon_Delivery/data/quran_qaloon.json + tools/work/m1_extracted.json",
+      "pdf_reference": {
+        "file": "1.مصحف قالون من الشاطبية والطيبة.pdf",
+        "pdf_page": 15,
+        "printed_page": 14
+      },
+      "review_date": null,
+      "reviewer_id": null,
+      "reviewer_comment": null,
+      "edit_history": [],
+      "original_extracted": {
+        "word_raw": "أنۢبِ ـ َ آءَ",
+        "note_text": "قالون بالهمزة بدل الياء",
+        "tayyiba_text": null,
+        "legacy_status": "probable",
+        "surah": 2,
+        "ayah": 90,
+        "word": "أَنۢبِئَآءَ"
+      }
+    },
+    {
+      "id": "p0012-0",
+      "surah": null,
+      "ayah": null,
+      "ayah_kufi_in_pdf": 74,
+      "word": null,
+      "word_position": null,
+      "note_text": "قالون بإسكان الهاء",
+      "tayyiba_text": null,
+      "prefix": null,
+      "note_type": "ayah_margin",
+      "tariq_source": "shatibiyya",
+      "semantic_color": {
+        "primary_hex": "#000000",
+        "category": "standard_margin",
+        "label_ar": "نص هامش اعتيادي",
+        "all_extracted_hex": [
+          "#000000"
+        ]
+      },
+      "page": 11,
+      "coordinates": {
+        "pdf_page": 12,
+        "page_width_pt": 484.8,
+        "page_height_pt": 700.2,
+        "note_y_pt": 291.8,
+        "is_footnote": false,
+        "bbox_pt": null,
+        "coordinates_reliable": true
+      },
+      "verification_status": "NEEDS_REVIEW",
+      "legacy_status": "needs_review",
+      "confidence": 0.2,
+      "match_reason": "unmatched_in_page_window",
+      "possible_duplicate": false,
+      "duplicate_group_ids": [],
+      "other_candidates": [],
+      "data_source": "Qaloon_Delivery/data/quran_qaloon.json + tools/work/m1_extracted.json",
+      "pdf_reference": {
+        "file": "1.مصحف قالون من الشاطبية والطيبة.pdf",
+        "pdf_page": 12,
+        "printed_page": 11
+      },
+      "review_date": null,
+      "reviewer_id": null,
+      "reviewer_comment": null,
+      "edit_history": [],
+      "original_extracted": {
+        "word_raw": "فَه َ",
+        "note_text": "قالون بإسكان الهاء",
+        "tayyiba_text": null,
+        "legacy_status": "needs_review",
+        "surah": null,
+        "ayah": null,
+        "word": null
+      }
+    },
+    {
+      "id": "p0023-0",
+      "surah": null,
+      "ayah": null,
+      "ayah_kufi_in_pdf": 142,
+      "word": null,
+      "word_position": null,
+      "note_text": "۞ قالون على وجهين: بإب دال . والتسهيل وهو المقدم",
+      "tayyiba_text": null,
+      "prefix": null,
+      "note_type": "ayah_margin",
+      "tariq_source": "shatibiyya",
+      "semantic_color": {
+        "primary_hex": "#000000",
+        "category": "standard_margin",
+        "label_ar": "نص هامش اعتيادي",
+        "all_extracted_hex": [
+          "#000000"
+        ]
+      },
+      "page": 22,
+      "coordinates": {
+        "pdf_page": 23,
+        "page_width_pt": 484.8,
+        "page_height_pt": 700.2,
+        "note_y_pt": 80.8,
+        "is_footnote": false,
+        "bbox_pt": null,
+        "coordinates_reliable": true
+      },
+      "verification_status": "NEEDS_REVIEW",
+      "legacy_status": "needs_review",
+      "confidence": 0.2,
+      "match_reason": "unmatched_in_page_window",
+      "possible_duplicate": false,
+      "duplicate_group_ids": [],
+      "other_candidates": [],
+      "data_source": "Qaloon_Delivery/data/quran_qaloon.json + tools/work/m1_extracted.json",
+      "pdf_reference": {
+        "file": "1.مصحف قالون من الشاطبية والطيبة.pdf",
+        "pdf_page": 23,
+        "printed_page": 22
+      },
+      "review_date": null,
+      "reviewer_id": null,
+      "reviewer_comment": null,
+      "edit_history": [],
+      "original_extracted": {
+        "word_raw": "يَشَآء  وِ لََٰ",
+        "note_text": "۞ قالون على وجهين: بإب دال . والتسهيل وهو المقدم",
+        "tayyiba_text": null,
+        "legacy_status": "needs_review",
+        "surah": null,
+        "ayah": null,
+        "word": null
+      }
+    },
+    {
+      "id": "p0030-0",
+      "surah": null,
+      "ayah": null,
+      "ayah_kufi_in_pdf": 189,
+      "word": null,
+      "word_position": null,
+      "note_text": "معاً . قالون بكسر الباء",
+      "tayyiba_text": null,
+      "prefix": null,
+      "note_type": "ayah_margin",
+      "tariq_source": "shatibiyya",
+      "semantic_color": {
+        "primary_hex": "#000000",
+        "category": "standard_margin",
+        "label_ar": "نص هامش اعتيادي",
+        "all_extracted_hex": [
+          "#000000"
+        ]
+      },
+      "page": 29,
+      "coordinates": {
+        "pdf_page": 30,
+        "page_width_pt": 484.8,
+        "page_height_pt": 700.2,
+        "note_y_pt": 421.9,
+        "is_footnote": false,
+        "bbox_pt": null,
+        "coordinates_reliable": true
+      },
+      "verification_status": "NEEDS_REVIEW",
+      "legacy_status": "needs_review",
+      "confidence": 0.2,
+      "match_reason": "unmatched_in_page_window",
+      "possible_duplicate": false,
+      "duplicate_group_ids": [],
+      "other_candidates": [],
+      "data_source": "Qaloon_Delivery/data/quran_qaloon.json + tools/work/m1_extracted.json",
+      "pdf_reference": {
+        "file": "1.مصحف قالون من الشاطبية والطيبة.pdf",
+        "pdf_page": 30,
+        "printed_page": 29
+      },
+      "review_date": null,
+      "reviewer_id": null,
+      "reviewer_comment": null,
+      "edit_history": [],
+      "original_extracted": {
+        "word_raw": "ِ ي وتَ",
+        "note_text": "معاً . قالون بكسر الباء",
+        "tayyiba_text": null,
+        "legacy_status": "needs_review",
+        "surah": null,
+        "ayah": null,
+        "word": null
+      }
+    },
+    {
+      "id": "p0007-0",
+      "surah": 2,
+      "ayah": null,
+      "ayah_kufi_in_pdf": 30,
+      "word": null,
+      "word_position": null,
+      "note_text": "معا. قالون بفتح الياء",
+      "tayyiba_text": null,
+      "prefix": null,
+      "note_type": "general_page_note",
+      "tariq_source": "shatibiyya",
+      "semantic_color": {
+        "primary_hex": "#000000",
+        "category": "standard_margin",
+        "label_ar": "نص هامش اعتيادي",
+        "all_extracted_hex": [
+          "#000000"
+        ]
+      },
+      "page": 6,
+      "coordinates": {
+        "pdf_page": 7,
+        "page_width_pt": 484.8,
+        "page_height_pt": 700.2,
+        "note_y_pt": 82.6,
+        "is_footnote": false,
+        "bbox_pt": null,
+        "coordinates_reliable": true
+      },
+      "verification_status": "GENERAL_NOTE",
+      "legacy_status": "general",
+      "confidence": 0.5,
+      "match_reason": "general_note_without_specific_quran_word",
+      "possible_duplicate": false,
+      "duplicate_group_ids": [],
+      "other_candidates": [],
+      "data_source": "Qaloon_Delivery/data/quran_qaloon.json + tools/work/m1_extracted.json",
+      "pdf_reference": {
+        "file": "1.مصحف قالون من الشاطبية والطيبة.pdf",
+        "pdf_page": 7,
+        "printed_page": 6
+      },
+      "review_date": null,
+      "reviewer_id": null,
+      "reviewer_comment": null,
+      "edit_history": [],
+      "original_extracted": {
+        "word_raw": "َِ",
+        "note_text": "معا. قالون بفتح الياء",
+        "tayyiba_text": null,
+        "legacy_status": "general",
+        "surah": 2,
+        "ayah": null,
+        "word": null
+      }
+    },
+    {
+      "id": "p0019-0",
+      "surah": 2,
+      "ayah": null,
+      "ayah_kufi_in_pdf": null,
+      "word": null,
+      "word_position": null,
+      "note_text": "يس تحب خفض الصوت فيما نس به الكفار لله من ولد وصاحبة وغير ذلك",
+      "tayyiba_text": null,
+      "prefix": null,
+      "note_type": "general_page_note",
+      "tariq_source": "shatibiyya",
+      "semantic_color": {
+        "primary_hex": "#000000",
+        "category": "standard_margin",
+        "label_ar": "نص هامش اعتيادي",
+        "all_extracted_hex": [
+          "#000000"
+        ]
+      },
+      "page": 18,
+      "coordinates": {
+        "pdf_page": 19,
+        "page_width_pt": 484.8,
+        "page_height_pt": 700.2,
+        "note_y_pt": 343.2,
+        "is_footnote": false,
+        "bbox_pt": null,
+        "coordinates_reliable": true
+      },
+      "verification_status": "GENERAL_NOTE",
+      "legacy_status": "general",
+      "confidence": 0.5,
+      "match_reason": "general_note_without_specific_quran_word",
+      "possible_duplicate": false,
+      "duplicate_group_ids": [],
+      "other_candidates": [],
+      "data_source": "Qaloon_Delivery/data/quran_qaloon.json + tools/work/m1_extracted.json",
+      "pdf_reference": {
+        "file": "1.مصحف قالون من الشاطبية والطيبة.pdf",
+        "pdf_page": 19,
+        "printed_page": 18
+      },
+      "review_date": null,
+      "reviewer_id": null,
+      "reviewer_comment": null,
+      "edit_history": [],
+      "original_extracted": {
+        "word_raw": "",
+        "note_text": "يس تحب خفض الصوت فيما نس به الكفار لله من ولد وصاحبة وغير ذلك",
+        "tayyiba_text": null,
+        "legacy_status": "general",
+        "surah": 2,
+        "ayah": null,
+        "word": null
+      }
+    },
+    {
+      "id": "p0019-2",
+      "surah": 2,
+      "ayah": null,
+      "ayah_kufi_in_pdf": null,
+      "word": null,
+      "word_position": null,
+      "note_text": "اللام",
+      "tayyiba_text": null,
+      "prefix": null,
+      "note_type": "general_page_note",
+      "tariq_source": "shatibiyya",
+      "semantic_color": {
+        "primary_hex": "#000000",
+        "category": "standard_margin",
+        "label_ar": "نص هامش اعتيادي",
+        "all_extracted_hex": [
+          "#000000"
+        ]
+      },
+      "page": 18,
+      "coordinates": {
+        "pdf_page": 19,
+        "page_width_pt": 484.8,
+        "page_height_pt": 700.2,
+        "note_y_pt": 553.9,
+        "is_footnote": true,
+        "bbox_pt": null,
+        "coordinates_reliable": true
+      },
+      "verification_status": "GENERAL_NOTE",
+      "legacy_status": "general",
+      "confidence": 0.5,
+      "match_reason": "general_note_without_specific_quran_word",
+      "possible_duplicate": false,
+      "duplicate_group_ids": [],
+      "other_candidates": [],
+      "data_source": "Qaloon_Delivery/data/quran_qaloon.json + tools/work/m1_extracted.json",
+      "pdf_reference": {
+        "file": "1.مصحف قالون من الشاطبية والطيبة.pdf",
+        "pdf_page": 19,
+        "printed_page": 18
+      },
+      "review_date": null,
+      "reviewer_id": null,
+      "reviewer_comment": null,
+      "edit_history": [],
+      "original_extracted": {
+        "word_raw": "",
+        "note_text": "اللام",
+        "tayyiba_text": null,
+        "legacy_status": "general",
+        "surah": 2,
+        "ayah": null,
+        "word": null
+      }
+    },
+    {
+      "id": "p0118-2",
+      "surah": 5,
+      "ayah": 59,
+      "ayah_kufi_in_pdf": 57,
+      "word": "هُزُؤاٗ",
+      "word_position": {
+        "start_index": 8,
+        "end_index": 8,
+        "mapping_reliable": true
+      },
+      "note_text": "قالون بإبدال الواو همزة",
+      "tayyiba_text": null,
+      "prefix": null,
+      "note_type": "word_margin",
+      "tariq_source": "shatibiyya",
+      "semantic_color": {
+        "primary_hex": "#000000",
+        "category": "standard_margin",
+        "label_ar": "نص هامش اعتيادي",
+        "all_extracted_hex": [
+          "#000000"
+        ]
+      },
+      "page": 117,
+      "coordinates": {
+        "pdf_page": 118,
+        "page_width_pt": 484.8,
+        "page_height_pt": 700.2,
+        "note_y_pt": 515.0,
+        "is_footnote": false,
+        "bbox_pt": null,
+        "coordinates_reliable": true
+      },
+      "verification_status": "AUTO_MATCHED",
+      "legacy_status": "verified",
+      "confidence": 0.95,
+      "match_reason": "exact_normalized_word_match_in_page_window",
+      "possible_duplicate": true,
+      "duplicate_group_ids": [
+        "p0118-2",
+        "p0119-0"
+      ],
+      "other_candidates": [],
+      "data_source": "Qaloon_Delivery/data/quran_qaloon.json + tools/work/m1_extracted.json",
+      "pdf_reference": {
+        "file": "1.مصحف قالون من الشاطبية والطيبة.pdf",
+        "pdf_page": 118,
+        "printed_page": 117
+      },
+      "review_date": null,
+      "reviewer_id": null,
+      "reviewer_comment": null,
+      "edit_history": [],
+      "original_extracted": {
+        "word_raw": "ه ز  ؤ  ا",
+        "note_text": "قالون بإبدال الواو همزة",
+        "tayyiba_text": null,
+        "legacy_status": "verified",
+        "surah": 5,
+        "ayah": 59,
+        "word": "هُزُؤاٗ"
+      }
+    },
+    {
+      "id": "p0119-0",
+      "surah": 5,
+      "ayah": 59,
+      "ayah_kufi_in_pdf": 58,
+      "word": "هُزُؤاٗ",
+      "word_position": {
+        "start_index": 8,
+        "end_index": 8,
+        "mapping_reliable": true
+      },
+      "note_text": "قالون بإبدال الواو همزة",
+      "tayyiba_text": null,
+      "prefix": null,
+      "note_type": "word_margin",
+      "tariq_source": "shatibiyya",
+      "semantic_color": {
+        "primary_hex": "#000000",
+        "category": "standard_margin",
+        "label_ar": "نص هامش اعتيادي",
+        "all_extracted_hex": [
+          "#000000"
+        ]
+      },
+      "page": 118,
+      "coordinates": {
+        "pdf_page": 119,
+        "page_width_pt": 484.8,
+        "page_height_pt": 700.2,
+        "note_y_pt": 68.7,
+        "is_footnote": false,
+        "bbox_pt": null,
+        "coordinates_reliable": true
+      },
+      "verification_status": "AUTO_MATCHED",
+      "legacy_status": "verified",
+      "confidence": 0.95,
+      "match_reason": "exact_normalized_word_match_in_page_window",
+      "possible_duplicate": true,
+      "duplicate_group_ids": [
+        "p0118-2",
+        "p0119-0"
+      ],
+      "other_candidates": [],
+      "data_source": "Qaloon_Delivery/data/quran_qaloon.json + tools/work/m1_extracted.json",
+      "pdf_reference": {
+        "file": "1.مصحف قالون من الشاطبية والطيبة.pdf",
+        "pdf_page": 119,
+        "printed_page": 118
+      },
+      "review_date": null,
+      "reviewer_id": null,
+      "reviewer_comment": null,
+      "edit_history": [],
+      "original_extracted": {
+        "word_raw": "ه ز  ؤ  ا",
+        "note_text": "قالون بإبدال الواو همزة",
+        "tayyiba_text": null,
+        "legacy_status": "verified",
+        "surah": 5,
+        "ayah": 59,
+        "word": "هُزُؤاٗ"
+      }
+    },
+    {
+      "id": "p0055-1",
+      "surah": 3,
+      "ayah": null,
+      "ayah_kufi_in_pdf": 36,
+      "word": null,
+      "word_position": null,
+      "note_text": "قالون بفتح الياء",
+      "tayyiba_text": null,
+      "prefix": null,
+      "note_type": "general_page_note",
+      "tariq_source": "shatibiyya",
+      "semantic_color": {
+        "primary_hex": "#000000",
+        "category": "standard_margin",
+        "label_ar": "نص هامش اعتيادي",
+        "all_extracted_hex": [
+          "#000000"
+        ]
+      },
+      "page": 54,
+      "coordinates": {
+        "pdf_page": 55,
+        "page_width_pt": 484.8,
+        "page_height_pt": 700.2,
+        "note_y_pt": 376.5,
+        "is_footnote": false,
+        "bbox_pt": null,
+        "coordinates_reliable": true
+      },
+      "verification_status": "GENERAL_NOTE",
+      "legacy_status": "general",
+      "confidence": 0.5,
+      "match_reason": "general_note_without_specific_quran_word",
+      "possible_duplicate": false,
+      "duplicate_group_ids": [],
+      "other_candidates": [],
+      "data_source": "Qaloon_Delivery/data/quran_qaloon.json + tools/work/m1_extracted.json",
+      "pdf_reference": {
+        "file": "1.مصحف قالون من الشاطبية والطيبة.pdf",
+        "pdf_page": 55,
+        "printed_page": 54
+      },
+      "review_date": null,
+      "reviewer_id": null,
+      "reviewer_comment": null,
+      "edit_history": [],
+      "original_extracted": {
+        "word_raw": "َِ",
+        "note_text": "قالون بفتح الياء",
+        "tayyiba_text": null,
+        "legacy_status": "general",
+        "surah": 3,
+        "ayah": null,
+        "word": null
+      }
+    },
+    {
+      "id": "p0056-3",
+      "surah": 3,
+      "ayah": null,
+      "ayah_kufi_in_pdf": 41,
+      "word": null,
+      "word_position": null,
+      "note_text": "قالون بفتح الياء",
+      "tayyiba_text": null,
+      "prefix": null,
+      "note_type": "general_page_note",
+      "tariq_source": "shatibiyya",
+      "semantic_color": {
+        "primary_hex": "#000000",
+        "category": "standard_margin",
+        "label_ar": "نص هامش اعتيادي",
+        "all_extracted_hex": [
+          "#000000"
+        ]
+      },
+      "page": 55,
+      "coordinates": {
+        "pdf_page": 56,
+        "page_width_pt": 484.8,
+        "page_height_pt": 700.2,
+        "note_y_pt": 258.1,
+        "is_footnote": false,
+        "bbox_pt": null,
+        "coordinates_reliable": true
+      },
+      "verification_status": "GENERAL_NOTE",
+      "legacy_status": "general",
+      "confidence": 0.5,
+      "match_reason": "general_note_without_specific_quran_word",
+      "possible_duplicate": false,
+      "duplicate_group_ids": [],
+      "other_candidates": [],
+      "data_source": "Qaloon_Delivery/data/quran_qaloon.json + tools/work/m1_extracted.json",
+      "pdf_reference": {
+        "file": "1.مصحف قالون من الشاطبية والطيبة.pdf",
+        "pdf_page": 56,
+        "printed_page": 55
+      },
+      "review_date": null,
+      "reviewer_id": null,
+      "reviewer_comment": null,
+      "edit_history": [],
+      "original_extracted": {
+        "word_raw": "َِ",
+        "note_text": "قالون بفتح الياء",
+        "tayyiba_text": null,
+        "legacy_status": "general",
+        "surah": 3,
+        "ayah": null,
+        "word": null
+      }
+    }
+  ]
+}

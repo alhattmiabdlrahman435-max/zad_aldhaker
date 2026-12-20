@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_device_compass/flutter_device_compass.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qcf_quran_lite/qcf_quran_lite.dart'
@@ -60,6 +61,12 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    const eventChannel = EventChannel('dev.tilawa/events');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockStreamHandler(
+          eventChannel,
+          MockStreamHandler.inline(onListen: (_, _) {}, onCancel: (_) {}),
+        );
   });
 
   tearDown(() {
@@ -397,15 +404,25 @@ void main() {
           ),
         ),
       );
-      await _pumpUntilFound(tester, find.textContaining('صفحة ٤٢'));
+      await _pumpUntilFound(tester, find.textContaining('ص ٤٢'));
 
-      expect(find.textContaining('صفحة ٤٢'), findsWidgets);
+      expect(find.textContaining('ص ٤٢'), findsWidgets);
       expect(find.textContaining('سورة البقرة • آية ٢٥٥'), findsOneWidget);
       expect(find.text('التفسير'), findsOneWidget);
+      expect(find.text('التجويد'), findsOneWidget);
+      expect(find.text('غريب ومتشابهات'), findsOneWidget);
+      expect(find.text('نسخ'), findsOneWidget);
+      expect(find.text('تشغيل'), findsOneWidget);
 
+      await tester.tap(find.text('الأدوات'));
+      await tester.pumpAndSettle();
+      expect(find.text('أدوات المصحف'), findsOneWidget);
+      await tester.tap(find.text('إعدادات المصحف الكاملة'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('قائمة السور'));
       await _pumpUntilFound(tester, find.text('السورة التالية'));
       expect(find.text('السورة التالية'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 11));
     });
 
     testWidgets('MushafReaderScreen preserves bundled QCF fonts and Arabic Surah header', (
@@ -428,7 +445,9 @@ void main() {
       final pageView = tester.widget<QuranPageView>(find.byType(QuranPageView));
       expect(pageView.ayahStyle?.fontFamily, 'packages/qcf_quran_lite/hafs');
 
-      await tester.tap(find.text('التجويد'));
+      await tester.tap(find.text('الأدوات'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('التجويد الملون'));
       await tester.pump();
       final tajweedPageView =
           tester.widget<QuranPageView>(find.byType(QuranPageView));
@@ -437,6 +456,8 @@ void main() {
         'packages/qcf_quran_lite/uthmanic_hafs',
       );
 
+      await tester.tap(find.text('إعدادات المصحف الكاملة'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('قائمة السور'));
       await _pumpUntilFound(tester, find.byType(QuranSurahListView));
       final listView =

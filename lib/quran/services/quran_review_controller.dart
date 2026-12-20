@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:qcf_quran_lite/qcf_quran_lite.dart';
 import '../models/quran_models.dart';
+import '../models/recitation_tracking_snapshot.dart';
 import 'quran_audio_service.dart';
+import 'quran_review_highlights.dart';
 
 /// Represents a detected recitation mistake (word-level or start-of-ayah)
 /// so the Mushaf can highlight the exact position and show the correction.
@@ -14,6 +16,8 @@ class QuranRecitationMistake {
   final String? errorTitle;
   final bool isAyahStartError;
   final bool isPronunciationError;
+  final bool isDelayedConfirmation;
+  final double confidence;
   final DateTime createdAt;
 
   QuranRecitationMistake({
@@ -25,6 +29,8 @@ class QuranRecitationMistake {
     this.errorTitle,
     this.isAyahStartError = false,
     this.isPronunciationError = false,
+    this.isDelayedConfirmation = false,
+    this.confidence = 1.0,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 }
@@ -39,11 +45,16 @@ class QuranReviewController extends ChangeNotifier {
   final Map<String, int> _revealedWordsByAyah = <String, int>{};
   final Set<String> _needsPracticeKeys = <String>{};
   bool _peekAllActive = false;
+  late final QuranReviewPeekManager _peekManager = QuranReviewPeekManager(
+    onChanged: notifyListeners,
+  );
 
   int? _cursorSurah;
   int? _cursorAyah;
   int _cursorWordIndex = 0;
   QuranRecitationMistake? _currentMistake;
+  QuranRecitationMistake? _latestMistake;
+  int _sessionMistakesCount = 0;
   final Map<String, QuranRecitationMistake> _mistakeHighlightsByKey =
       <String, QuranRecitationMistake>{};
 
@@ -74,6 +85,12 @@ class QuranReviewController extends ChangeNotifier {
       '$surah:$ayah:$wordIndex';
 
   bool get isPeekAllActive => _peekAllActive;
+  bool get hasTemporaryPeek =>
+      _peekManager.peekedWordKey != null || _peekManager.peekedAyahKey != null;
+  bool isWordTemporarilyPeeked(int surah, int ayah, int wordIndex) =>
+      _peekManager.isWordPeeked(surah, ayah, wordIndex);
+  bool isAyahTemporarilyPeeked(int surah, int ayah) =>
+      _peekManager.isAyahPeeked(surah, ayah);
   int get revealedCount =>
       _revealedWordsByAyah.values.where((c) => c != 0).length;
   int get needsPracticeCount => _needsPracticeKeys.length;
@@ -82,6 +99,9 @@ class QuranReviewController extends ChangeNotifier {
   int? get cursorAyah => _cursorAyah;
   int get cursorWordIndex => _cursorWordIndex;
   QuranRecitationMistake? get currentMistake => _currentMistake;
+  QuranRecitationMistake? get latestMistake =>
+      _currentMistake ?? _latestMistake;
+  int get sessionMistakesCount => _sessionMistakesCount;
   bool get isWaitingForCorrection => _currentMistake != null;
 
   QuranRecitationMistake? getMistakeAt(int surah, int ayah, int wordIndex) =>
@@ -121,6 +141,17 @@ class QuranReviewController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Synchronizes live tracking cursor from the Single Source of Truth
+  /// [RecitationTrackingSnapshot] without altering memorization progress.
+  void syncFromTrackingSnapshot(RecitationTrackingSnapshot snap) {
+    if (snap.trackingState == RecitationTrackingState.idle ||
+        snap.trackingState == RecitationTrackingState.stopped ||
+        snap.trackingState == RecitationTrackingState.paused) {
+      return;
+    }
+    setCursor(snap.surah, snap.ayah, snap.wordIndex + 1);
+  }
+
   /// Reveals words `0 .. revealedWordsCount - 1` of `[surah]:[ayah]` in real time
   /// as the user recites word by word, and moves the live cursor to the next word.
   /// While waiting for correction on a mistake, holds progress until that word
@@ -141,14 +172,9 @@ class QuranReviewController extends ChangeNotifier {
           (surah == m.surah &&
               ayah == m.ayah &&
               revealedWordsCount > m.wordIndex + 1);
-      final isBeforeMistake =
-          surah < m.surah ||
-          (surah == m.surah && ayah < m.ayah) ||
-          (surah == m.surah &&
-              ayah == m.ayah &&
-              revealedWordsCount < m.wordIndex + 1);
-      // Hold the reciter at the mistaken word until they pronounce it right.
-      if (isAfterMistake || isBeforeMistake) {
+      // Hold forward progress past the mistaken word, while allowing backward
+      // re-recitation without clearing the mistake until rectified.
+      if (isAfterMistake) {
         return;
       }
     }
@@ -198,27 +224,17 @@ class QuranReviewController extends ChangeNotifier {
       }
     }
 
-    // Advance cursor to next word or next ayah
-    if (isFull) {
-      if (prevVal != -1) bannerChanged = true;
-      final page = getPageNumber(surah, ayah);
-      final pageAyahs = _ayahsOnPage(page);
-      final idx = pageAyahs.indexWhere((e) => e.$1 == surah && e.$2 == ayah);
-      if (idx >= 0 && idx + 1 < pageAyahs.length) {
-        _cursorSurah = pageAyahs[idx + 1].$1;
-        _cursorAyah = pageAyahs[idx + 1].$2;
-        _cursorWordIndex = 0;
-      } else {
-        _cursorSurah = surah;
-        _cursorAyah = ayah;
-        _cursorWordIndex = totalWordsInAyah;
-      }
-    } else {
-      _cursorSurah = surah;
-      _cursorAyah = ayah;
-      _cursorWordIndex = revealedWordsCount;
+    // Advance or backtrack live tracking cursor independently of monotonic progress
+    final prevCursorKey = '$_cursorSurah:$_cursorAyah:$_cursorWordIndex';
+    if (isFull && prevVal != -1) {
+      bannerChanged = true;
     }
-    changed = true;
+    _cursorSurah = surah;
+    _cursorAyah = ayah;
+    _cursorWordIndex = isFull ? totalWordsInAyah : revealedWordsCount;
+    if (prevCursorKey != '$_cursorSurah:$_cursorAyah:$_cursorWordIndex') {
+      changed = true;
+    }
 
     if (bannerChanged) _bumpBanner();
     if (changed) notifyListeners();
@@ -260,6 +276,8 @@ class QuranReviewController extends ChangeNotifier {
     QuranRecitationMistake mistake, {
     bool rollBackProgress = true,
   }) {
+    _latestMistake = mistake;
+    _sessionMistakesCount++;
     _mistakeHighlightsByKey[wordKey(
           mistake.surah,
           mistake.ayah,
@@ -267,7 +285,7 @@ class QuranReviewController extends ChangeNotifier {
         )] =
         mistake;
 
-    if (rollBackProgress) {
+    if (rollBackProgress && !mistake.isDelayedConfirmation) {
       _currentMistake = mistake;
       // Roll back any words revealed past the mistaken word so the reader
       // cannot continue as if they recited it correctly.
@@ -356,7 +374,10 @@ class QuranReviewController extends ChangeNotifier {
   /// Hides all verses on [pageNumber] again for a fresh review pass.
   void resetPage(int pageNumber) {
     _peekAllActive = false;
+    _peekManager.clear();
     _currentMistake = null;
+    _latestMistake = null;
+    _sessionMistakesCount = 0;
     final ayahs = _ayahsOnPage(pageNumber);
     for (final (s, a) in ayahs) {
       _revealedWordsByAyah.remove(ayahKey(s, a));
@@ -378,6 +399,7 @@ class QuranReviewController extends ChangeNotifier {
     _revealedWordsByAyah.clear();
     _mistakeHighlightsByKey.clear();
     _peekAllActive = false;
+    _peekManager.clear();
     _currentMistake = null;
     _cursorSurah = null;
     _cursorAyah = null;
@@ -394,8 +416,30 @@ class QuranReviewController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void peekWord(int surah, int ayah, int wordIndex, {Duration duration = const Duration(seconds: 3)}) =>
+      _peekManager.peekWord(surah, ayah, wordIndex, duration: duration);
+
+  void peekAyah(int surah, int ayah, {Duration duration = const Duration(seconds: 3)}) =>
+      _peekManager.peekAyah(surah, ayah, duration: duration);
+
+  void peekNextWordOnPage(int pageNumber, {Duration duration = const Duration(seconds: 3)}) =>
+      _peekManager.peekNextWordOnPage(
+        pageNumber,
+        cursorSurah: _cursorSurah, cursorAyah: _cursorAyah, cursorWordIndex: _cursorWordIndex,
+        ayahsOnPage: _ayahsOnPage, isAyahRevealed: isAyahRevealed,
+        revealedWordCount: revealedWordCount, duration: duration,
+      );
+
+  void peekCurrentAyahOnPage(int pageNumber, {Duration duration = const Duration(seconds: 3)}) =>
+      _peekManager.peekCurrentAyahOnPage(
+        pageNumber,
+        cursorSurah: _cursorSurah, cursorAyah: _cursorAyah,
+        ayahsOnPage: _ayahsOnPage, isAyahRevealed: isAyahRevealed, duration: duration,
+      );
+
   @override
   void dispose() {
+    _peekManager.dispose();
     bannerNotifier.dispose();
     super.dispose();
   }
@@ -413,24 +457,8 @@ class QuranReviewController extends ChangeNotifier {
     return (revealed: rev, total: ayahs.length);
   }
 
-  static List<(int, int)> _ayahsOnPage(int pageNumber) {
-    final clamped = pageNumber.clamp(1, totalPagesCount);
-    try {
-      final segments = getPageData(clamped);
-      final out = <(int, int)>[];
-      for (final seg in segments) {
-        final s = (seg['surah'] as num).toInt();
-        final start = (seg['start'] as num).toInt();
-        final end = (seg['end'] as num).toInt();
-        for (int a = start; a <= end; a++) {
-          out.add((s, a));
-        }
-      }
-      return out;
-    } catch (_) {
-      return const [];
-    }
-  }
+  static List<(int, int)> _ayahsOnPage(int pageNumber) =>
+      QuranReviewHighlightBuilder.ayahsOnPage(pageNumber);
 
   /// Builds `WordHighlight` entries that mask unrevealed words on the currently
   /// visible page(s) (or current surah in list view), show the live cursor
@@ -449,122 +477,17 @@ class QuranReviewController extends ChangeNotifier {
     int? selectedAyah,
     int? selectedWordIndex,
   }) {
-    final highlights = <WordHighlight>[];
-    final reviewEnabled = settings.reviewMode.isEnabled && !_peekAllActive;
-
-    if (reviewEnabled) {
-      final maskBg = paper.isDark
-          ? paper.borderColor.withValues(alpha: 0.24)
-          : paper.borderColor.withValues(alpha: 0.18);
-      final cursorBg = const Color(0xFFC6A15B).withValues(alpha: 0.42);
-      const errorText = Color(0xFFD32F2F);
-      const errorBg = Color(0x38D32F2F);
-
-      final targetAyahs = <(int, int)>{};
-      if (settings.readingMode == QuranReadingMode.mushafPage) {
-        targetAyahs.addAll(_ayahsOnPage(currentPage));
-      } else {
-        final count = getVerseCount(currentSurah);
-        for (int a = 1; a <= count; a++) {
-          targetAyahs.add((currentSurah, a));
-        }
-      }
-
-      // Always highlight any recorded mistake words (word, Tashkeel, Tajweed) in RED,
-      // even if the word itself was already revealed.
-      for (final m in _mistakeHighlightsByKey.values) {
-        if (!targetAyahs.contains((m.surah, m.ayah))) continue;
-        highlights.add(
-          WordHighlight(
-            surah: m.surah,
-            verseNumber: m.ayah,
-            wordIndex: m.wordIndex,
-            textColor: errorText,
-            backgroundColor: errorBg,
-          ),
-        );
-      }
-
-      for (final (s, a) in targetAyahs) {
-        if (isAyahRevealed(s, a)) continue;
-        final wordCount = _cachedWordCount(s, a, isTajweed: settings.isTajweed);
-        final revealedCnt = revealedWordCount(s, a);
-
-        for (int w = 0; w < wordCount; w++) {
-          if (w < revealedCnt) continue; // Already recited & revealed!
-          if (_mistakeHighlightsByKey.containsKey(wordKey(s, a, w))) {
-            continue; // Already rendered in red above
-          }
-
-          final isCursorWord =
-              _cursorSurah == s && _cursorAyah == a && _cursorWordIndex == w;
-
-          highlights.add(
-            WordHighlight(
-              surah: s,
-              verseNumber: a,
-              wordIndex: w,
-              textColor: Colors.transparent,
-              backgroundColor: isCursorWord ? cursorBg : maskBg,
-            ),
-          );
-        }
-      }
-    }
-
-    // Highlight currently spoken word during audio-reciter playback
-    if (activeAudioSurah != null &&
-        activeAudioAyah != null &&
-        activeAudioWordIndex != null &&
-        (!reviewEnabled ||
-            isWordRevealed(
-              activeAudioSurah,
-              activeAudioAyah,
-              activeAudioWordIndex,
-            ))) {
-      highlights.add(
-        WordHighlight(
-          surah: activeAudioSurah,
-          verseNumber: activeAudioAyah,
-          wordIndex: activeAudioWordIndex,
-          backgroundColor: paper.accentColor.withValues(
-            alpha: paper.isDark ? 0.36 : 0.22,
-          ),
-        ),
-      );
-    }
-
-    // Highlight individually pronounced tapped word
-    if (speakingWord != null &&
-        (!reviewEnabled ||
-            isWordRevealed(
-              speakingWord.surah,
-              speakingWord.ayah,
-              speakingWord.wordIndex,
-            ))) {
-      highlights.add(
-        WordHighlight(
-          surah: speakingWord.surah,
-          verseNumber: speakingWord.ayah,
-          wordIndex: speakingWord.wordIndex,
-          backgroundColor: const Color(0xFFC6A15B).withValues(alpha: 0.38),
-        ),
-      );
-    } else if (selectedSurah != null &&
-        selectedAyah != null &&
-        selectedWordIndex != null &&
-        (!reviewEnabled ||
-            isWordRevealed(selectedSurah, selectedAyah, selectedWordIndex))) {
-      highlights.add(
-        WordHighlight(
-          surah: selectedSurah,
-          verseNumber: selectedAyah,
-          wordIndex: selectedWordIndex,
-          backgroundColor: const Color(0xFFC6A15B).withValues(alpha: 0.28),
-        ),
-      );
-    }
-
-    return highlights;
+    return QuranReviewHighlightBuilder.build(
+      settings: settings, paper: paper, currentPage: currentPage, currentSurah: currentSurah,
+      isPeekAllActive: _peekAllActive, mistakes: _mistakeHighlightsByKey.values,
+      hasMistakeAt: (s, a, w) => _mistakeHighlightsByKey.containsKey(wordKey(s, a, w)),
+      isAyahRevealed: isAyahRevealed, revealedWordCount: revealedWordCount,
+      isWordRevealed: isWordRevealed, isWordTemporarilyPeeked: _peekManager.isWordPeeked,
+      wordCountForAyah: _cachedWordCount, ayahsOnPage: _ayahsOnPage,
+      cursorSurah: _cursorSurah, cursorAyah: _cursorAyah, cursorWordIndex: _cursorWordIndex,
+      activeAudioSurah: activeAudioSurah, activeAudioAyah: activeAudioAyah,
+      activeAudioWordIndex: activeAudioWordIndex, speakingWord: speakingWord,
+      selectedSurah: selectedSurah, selectedAyah: selectedAyah, selectedWordIndex: selectedWordIndex,
+    );
   }
 }

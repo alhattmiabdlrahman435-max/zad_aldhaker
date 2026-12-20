@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zad-aldhaker.local/schemas/qaloon_digital_mushaf.schema.json",
+  "title": "Qaloon Digital Mushaf (Shatibiyyah & Tayyibah) Pilot Schema",
+  "description": "Structured, provenance-preserving schema separating canonical Quranic text from marginal notes, semantic colors, coordinates, and human review audit logs.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "mushaf",
+    "stats",
+    "surahs",
+    "notes"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0.0-pilot" },
+    "mushaf": {
+      "type": "object",
+      "required": ["id", "title", "qari", "rawi", "tariq", "ayah_numbering", "text_source", "notes_source", "font"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "author": { "type": "string" },
+        "qari": { "type": "string" },
+        "rawi": { "type": "string" },
+        "tariq": { "type": "array", "items": { "type": "string" } },
+        "ayah_numbering": { "type": "string" },
+        "total_surahs": { "type": "integer" },
+        "total_ayahs": { "type": "integer" },
+        "text_source": { "type": "string" },
+        "notes_source": { "type": "string" },
+        "pdf_reference": { "type": "string" },
+        "font": {
+          "type": "object",
+          "required": ["family", "ttf_file"],
+          "properties": {
+            "family": { "type": "string" },
+            "ttf_file": { "type": "string" },
+            "woff2_file": { "type": "string" }
+          }
+        },
+        "usage_permission_note": { "type": "string" },
+        "scientific_approval_status": { "type": "string", "enum": ["UNAPPROVED_PILOT", "PARTIALLY_REVIEWED", "SCHOLARLY_APPROVED"] }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "required": ["total_notes", "by_verification_status"],
+      "properties": {
+        "total_notes": { "type": "integer" },
+        "by_verification_status": { "type": "object" },
+        "human_verified_count": { "type": "integer" },
+        "possible_duplicate_count": { "type": "integer" }
+      }
+    },
+    "surahs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["number", "name", "ayah_count", "ayahs"],
+        "properties": {
+          "number": { "type": "integer", "minimum": 1, "maximum": 114 },
+          "name": { "type": "string" },
+          "ayah_count": { "type": "integer", "minimum": 1 },
+          "ayahs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["number", "text"],
+              "properties": {
+                "number": { "type": "integer", "minimum": 1 },
+                "text": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "note_type",
+          "verification_status",
+          "page",
+          "pdf_reference",
+          "data_source",
+          "original_extracted"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "surah": { "type": ["integer", "null"], "minimum": 1, "maximum": 114 },
+          "ayah": { "type": ["integer", "null"], "minimum": 1 },
+          "ayah_kufi_in_pdf": { "type": ["integer", "null"] },
+          "word": { "type": ["string", "null"] },
+          "word_position": {
+            "type": ["object", "null"],
+            "properties": {
+              "start_index": { "type": "integer", "minimum": 0 },
+              "end_index": { "type": "integer", "minimum": 0 },
+              "mapping_reliable": { "type": "boolean" }
+            }
+          },
+          "note_text": { "type": "string" },
+          "tayyiba_text": { "type": ["string", "null"] },
+          "prefix": { "type": ["string", "null"] },
+          "note_type": {
+            "type": "string",
+            "enum": ["word_margin", "ayah_margin", "footnote", "general_page_note"]
+          },
+          "tariq_source": {
+            "type": "string",
+            "enum": ["shatibiyya", "tayyiba", "both"]
+          },
+          "semantic_color": {
+            "type": "object",
+            "properties": {
+              "primary_hex": { "type": "string" },
+              "category": { "type": "string" },
+              "label_ar": { "type": "string" },
+              "all_extracted_hex": { "type": "array", "items": { "type": "string" } }
+            }
+          },
+          "page": { "type": "integer", "minimum": 1 },
+          "coordinates": {
+            "type": "object",
+            "properties": {
+              "pdf_page": { "type": "integer" },
+              "page_width_pt": { "type": "number" },
+              "page_height_pt": { "type": "number" },
+              "note_y_pt": { "type": ["number", "null"] },
+              "is_footnote": { "type": "boolean" },
+              "bbox_pt": { "type": ["array", "null"], "items": { "type": "number" } },
+              "coordinates_reliable": { "type": "boolean" }
+            }
+          },
+          "verification_status": {
+            "type": "string",
+            "enum": [
+              "EXTRACTED",
+              "AUTO_MATCHED",
+              "NEEDS_REVIEW",
+              "HUMAN_VERIFIED",
+              "REJECTED",
+              "GENERAL_NOTE"
+            ]
+          },
+          "legacy_status": { "type": "string" },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+          "match_reason": { "type": "string" },
+          "possible_duplicate": { "type": "boolean" },
+          "duplicate_group_ids": { "type": "array", "items": { "type": "string" } },
+          "other_candidates": { "type": "array", "items": { "type": "string" } },
+          "data_source": { "type": "string" },
+          "pdf_reference": {
+            "type": "object",
+            "required": ["file", "pdf_page"],
+            "properties": {
+              "file": { "type": "string" },
+              "pdf_page": { "type": "integer" },
+              "printed_page": { "type": ["integer", "null"] }
+            }
+          },
+          "review_date": { "type": ["string", "null"] },
+          "reviewer_id": { "type": ["string", "null"] },
+          "reviewer_comment": { "type": ["string", "null"] },
+          "edit_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "timestamp": { "type": "string" },
+                "reviewer_id": { "type": "string" },
+                "action": { "type": "string" },
+                "before": { "type": "object" },
+                "after": { "type": "object" },
+                "comment": { "type": ["string", "null"] }
+              }
+            }
+          },
+          "original_extracted": { "type": "object" }
+        }
+      }
+    }
+  }
+}

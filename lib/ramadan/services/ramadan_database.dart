@@ -15,6 +15,10 @@ class RamadanDatabase {
 
   RamadanDatabase._(this._db);
 
+  /// Exposes the underlying SQLite [Database] for modular feature stores
+  /// (e.g. `QuranHifzAnalyticsStore`) without bloating [RamadanDatabase].
+  Database get rawDatabase => _db;
+
   static Future<RamadanDatabase> getInstance() {
     if (_instance != null) return Future.value(_instance!);
     return _initFuture ??= _openDefault();
@@ -26,7 +30,7 @@ class RamadanDatabase {
       final path = p.join(dbPath, 'ramadan_local.db');
       final db = await openDatabase(
         path,
-        version: 2,
+        version: 7,
         onCreate: _onCreate,
         onUpgrade: _onUpgrade,
       );
@@ -42,11 +46,19 @@ class RamadanDatabase {
 
   /// Creates an isolated instance for unit tests (e.g. using sqflite_common_ffi inMemoryDatabasePath).
   @visibleForTesting
-  static Future<RamadanDatabase> openInMemoryForTest(DatabaseFactory factory) async {
+  static Future<RamadanDatabase> openInMemoryForTest(DatabaseFactory factory) =>
+      openFileForTest(factory, inMemoryDatabasePath);
+
+  /// Opens a test database at [path] (supports testing v2->v3 upgrades and restart persistence).
+  @visibleForTesting
+  static Future<RamadanDatabase> openFileForTest(
+    DatabaseFactory factory,
+    String path,
+  ) async {
     final db = await factory.openDatabase(
-      inMemoryDatabasePath,
+      path,
       options: OpenDatabaseOptions(
-        version: 2,
+        version: 7,
         onCreate: _onCreate,
         onUpgrade: _onUpgrade,
       ),
@@ -59,6 +71,21 @@ class RamadanDatabase {
   static Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
       await _migrateRemindersV2(db);
+    }
+    if (oldVersion < 3) {
+      await _createQuranHifzTablesV3(db);
+    }
+    if (oldVersion < 4) {
+      await _createQuranNotesTablesV4(db);
+    }
+    if (oldVersion < 5) {
+      await _createQuranTafsirPacksTableV5(db);
+    }
+    if (oldVersion < 6) {
+      await _migrateQuranRiwayahScopeV6(db);
+    }
+    if (oldVersion < 7) {
+      await _migrateQuranNotesRiwayahScopeV7(db);
     }
   }
 
@@ -293,6 +320,150 @@ class RamadanDatabase {
         created_at TEXT NOT NULL
       )
     ''');
+
+    await _createQuranHifzTablesV3(db);
+    await _createQuranNotesTablesV4(db);
+    await _createQuranTafsirPacksTableV5(db);
+    await _migrateQuranRiwayahScopeV6(db);
+    await _migrateQuranNotesRiwayahScopeV7(db);
+  }
+
+  static Future<void> _createQuranHifzTablesV3(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS quran_mistake_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        surah INTEGER NOT NULL,
+        ayah INTEGER NOT NULL,
+        word_index INTEGER NOT NULL,
+        page_number INTEGER NOT NULL,
+        location_key TEXT NOT NULL,
+        error_type TEXT NOT NULL,
+        expected_text TEXT NOT NULL DEFAULT '',
+        spoken_text TEXT NOT NULL DEFAULT '',
+        error_title TEXT NOT NULL DEFAULT '',
+        confidence REAL NOT NULL DEFAULT 1.0,
+        timestamp_ms INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_qmh_location_key ON quran_mistake_history(location_key)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_qmh_surah_ayah ON quran_mistake_history(surah, ayah)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_qmh_timestamp ON quran_mistake_history(timestamp_ms DESC)',
+    );
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS quran_srs_cards (
+        card_key TEXT PRIMARY KEY,
+        card_type TEXT NOT NULL,
+        page_number INTEGER NOT NULL,
+        surah INTEGER NOT NULL,
+        ayah INTEGER NOT NULL,
+        repetition INTEGER NOT NULL DEFAULT 0,
+        interval_days INTEGER NOT NULL DEFAULT 1,
+        ease_factor REAL NOT NULL DEFAULT 2.5,
+        lapse_count INTEGER NOT NULL DEFAULT 0,
+        last_accuracy_pct INTEGER NOT NULL DEFAULT 0,
+        mistakes_count INTEGER NOT NULL DEFAULT 0,
+        due_at_ms INTEGER NOT NULL,
+        last_reviewed_at_ms INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_qsc_due_at ON quran_srs_cards(due_at_ms)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_qsc_type_page ON quran_srs_cards(card_type, page_number)',
+    );
+  }
+
+  static Future<void> _createQuranNotesTablesV4(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS quran_notes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        surah INTEGER NOT NULL,
+        ayah INTEGER NOT NULL,
+        word_index INTEGER,
+        page_number INTEGER NOT NULL,
+        title TEXT NOT NULL DEFAULT '',
+        body TEXT NOT NULL,
+        tags_csv TEXT NOT NULL DEFAULT '',
+        color_hex TEXT,
+        is_pinned INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_quran_notes_location ON quran_notes(surah, ayah, word_index)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_quran_notes_updated ON quran_notes(is_pinned DESC, updated_at DESC)',
+    );
+  }
+
+  static Future<void> _createQuranTafsirPacksTableV5(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS quran_tafsir_packs (
+        pack_id TEXT PRIMARY KEY,
+        name_ar TEXT NOT NULL,
+        author_ar TEXT NOT NULL,
+        language TEXT NOT NULL DEFAULT 'ar',
+        is_bundled INTEGER NOT NULL DEFAULT 0,
+        is_installed INTEGER NOT NULL DEFAULT 0,
+        is_enabled INTEGER NOT NULL DEFAULT 1,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        file_path TEXT,
+        size_bytes INTEGER NOT NULL DEFAULT 0,
+        version TEXT NOT NULL DEFAULT '1.0',
+        source_name TEXT NOT NULL,
+        source_url TEXT NOT NULL DEFAULT '',
+        license_id TEXT NOT NULL DEFAULT '',
+        downloaded_at TEXT
+      )
+    ''');
+  }
+
+  static Future<void> _migrateQuranRiwayahScopeV6(DatabaseExecutor db) async {
+    Future<void> addColIfMissing(String table, String colSql) async {
+      final info = await db.rawQuery('PRAGMA table_info($table)');
+      final hasCol = info.any((r) => r['name'] == 'riwayah_id');
+      if (!hasCol) {
+        await db.execute('ALTER TABLE $table ADD COLUMN $colSql');
+      }
+    }
+
+    await addColIfMissing(
+      'quran_mistake_history',
+      'riwayah_id INTEGER NOT NULL DEFAULT 0',
+    );
+    await addColIfMissing(
+      'quran_srs_cards',
+      'riwayah_id INTEGER NOT NULL DEFAULT 0',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_qmh_riwayah_ts ON quran_mistake_history(riwayah_id, timestamp_ms DESC)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_qsc_riwayah_due ON quran_srs_cards(riwayah_id, due_at_ms)',
+    );
+  }
+
+  static Future<void> _migrateQuranNotesRiwayahScopeV7(
+    DatabaseExecutor db,
+  ) async {
+    final info = await db.rawQuery('PRAGMA table_info(quran_notes)');
+    if (!info.any((r) => r['name'] == 'riwayah_id')) {
+      await db.execute(
+        'ALTER TABLE quran_notes ADD COLUMN riwayah_id INTEGER NOT NULL DEFAULT 0',
+      );
+    }
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_quran_notes_riwayah ON quran_notes(riwayah_id, updated_at DESC)',
+    );
   }
 
   Future<void> _seedDefaultsIfNeeded() async {
@@ -1121,6 +1292,7 @@ class RamadanDatabase {
     'ramadan_charity_records',
     'ramadan_reminders',
     'ramadan_notes',
+    'quran_notes',
     'ramadan_events',
   ];
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -6,6 +7,9 @@ import 'package:zad_aldhaker/quran/models/quran_models.dart';
 import 'package:zad_aldhaker/quran/screens/mushaf_reader_screen.dart';
 import 'package:zad_aldhaker/quran/services/quran_audio_service.dart';
 import 'package:zad_aldhaker/quran/services/quran_review_controller.dart';
+import 'package:zad_aldhaker/quran/services/quran_similarity_service.dart';
+import 'package:zad_aldhaker/quran/services/quran_storage_service.dart';
+import 'package:zad_aldhaker/quran/services/quran_tajweed_error_explainer.dart';
 import 'package:zad_aldhaker/quran/services/quran_voice_recitation_service.dart';
 import 'package:zad_aldhaker/ramadan/services/ramadan_database.dart';
 import 'package:zad_aldhaker/theme/app_theme.dart';
@@ -26,6 +30,12 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    const eventChannel = EventChannel('dev.tilawa/events');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockStreamHandler(
+          eventChannel,
+          MockStreamHandler.inline(onListen: (_, _) {}, onCancel: (_) {}),
+        );
   });
 
   tearDown(() {
@@ -292,14 +302,76 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('وضع المراجعة وتثبيت الحفظ'), findsOneWidget);
-      expect(find.text('تظهر مع القارئ'), findsOneWidget);
+      expect(find.text('تظهر مع القارئ (استماع)'), findsOneWidget);
 
-      // Activate "تظهر مع القارئ"
-      await tester.tap(find.text('تظهر مع القارئ'));
+      // Activate "تظهر مع القارئ (استماع)"
+      await tester.tap(find.text('تظهر مع القارئ (استماع)'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('المراجعة: تظهر مع القارئ'), findsOneWidget);
-      expect(find.textContaining('كُشفت ٠ من ٧ آيات في الصفحة'), findsOneWidget);
+      // Legacy top banner was removed in favor of unified bottom MushafReviewDock
+      expect(find.textContaining('مراجعة مع القارئ'), findsOneWidget);
+      expect(find.textContaining('كُشفت ٠ من ٧ آيات'), findsOneWidget);
+    });
+  });
+
+  group('Reverse-Engineered Quran Extras', () {
+    test('persists interAyahPauseSeconds, autoScrollSpeed, and warm theme', () {
+      const s = QuranReaderSettings(
+        paperTheme: MushafPaperTheme.warm,
+        interAyahPauseSeconds: 6,
+        autoScrollSpeed: 3,
+      );
+      final restored = QuranReaderSettings.fromJson(s.toJson());
+      expect(restored.paperTheme, MushafPaperTheme.warm);
+      expect(restored.paperTheme.paperColor, const Color(0xFFFFF5E1));
+      expect(restored.interAyahPauseSeconds, 6);
+      expect(restored.autoScrollSpeed, 3);
+    });
+
+    test('QuranMutashabihatService finds matching verses across offline Mushaf', () {
+      final matches = QuranMutashabihatService.findSimilarAyahs(2, 5);
+      expect(matches, isNotEmpty);
+      expect(matches.any((m) => m.surah == 31 && m.ayah == 5), isTrue);
+    });
+
+    test('QuranCopyAccumulator appends unique ayahs and clears cleanly', () {
+      final acc = QuranCopyAccumulator.instance;
+      acc.clear();
+      acc.appendAyah(1, 1);
+      acc.appendAyah(1, 2);
+      acc.appendAyah(1, 1);
+      expect(acc.count, 2);
+      acc.clear();
+      expect(acc.isEmpty, isTrue);
+    });
+
+    test('QuranTajweedErrorExplainer diagnoses harakat and shadda mistakes', () {
+      final diag = QuranTajweedErrorExplainer.explain(
+        QuranRecitationMistake(
+          surah: 1,
+          ayah: 2,
+          wordIndex: 0,
+          expectedText: 'ٱلۡحَمۡدُ',
+          spokenText: 'الحمد',
+          errorTitle: 'اختلاف حركة الضبط',
+          isPronunciationError: true,
+        ),
+      );
+      expect(diag.title, contains('حركة'));
+      expect(diag.correctionTip, isNotEmpty);
+    });
+
+    test('QuranStorageService records page mastery and computes accuracy pct', () async {
+      final mastery = await QuranStorageService.recordPageMasterySession(
+        pageNumber: 2,
+        revealedAyahs: 5,
+        totalAyahs: 5,
+        mistakesCount: 1,
+      );
+      expect(mastery.pageNumber, 2);
+      expect(mastery.lastAccuracyPct, 93);
+      expect(mastery.bestAccuracyPct, 93);
+      expect(mastery.attemptsCount, 1);
     });
   });
 }

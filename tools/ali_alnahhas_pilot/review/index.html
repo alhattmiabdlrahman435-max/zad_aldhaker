@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أداة مراجعة هوامش مصحف قالون (نسخة التجربة المحسّنة)</title>
+<style>
+@font-face { font-family: "Qaloon"; src: url("fonts/qaloon.woff2") format("woff2"), url("fonts/qaloon.ttf") format("truetype"); }
+:root {
+  --bg: #eef1f4; --panel: #ffffff; --ink: #161a1f; --muted: #5f6873; --line: #dce1e7;
+  --accent: #1f6f5c; --accent-soft: #e2f0eb; --warn: #b7791f; --warn-soft: #fbf0dc;
+  --bad: #b3412f; --bad-soft: #f8e3df; --gen: #5a5f8a; --gen-soft: #e7e8f3;
+  --auto: #1d5b8a; --auto-soft: #e3f0fb; --hl: rgba(255, 196, 0, .28);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 "Segoe UI", Tahoma, sans-serif; height: 100vh; display: grid; grid-template-rows: auto 1fr; }
+header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+header h1 { font-size: 16px; margin: 0; }
+.progress { flex: 1; min-width: 150px; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.bar { flex: 1; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .25s; }
+button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 5px 11px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+button.danger { color: var(--bad); }
+button.warn { color: var(--warn); }
+main { display: grid; grid-template-columns: 310px 1fr 480px; min-height: 0; }
+#list { border-left: 1px solid var(--line); overflow: auto; background: var(--panel); }
+.filters { display: flex; flex-wrap: wrap; gap: 5px; padding: 8px; position: sticky; top: 0; background: var(--panel); border-bottom: 1px solid var(--line); z-index: 1; }
+.chip { font-size: 12px; padding: 3px 9px; border-radius: 99px; }
+.chip.on { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.row { padding: 8px 10px; border-bottom: 1px solid var(--line); cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
+.row:hover { background: var(--bg); }
+.row.cur { background: var(--accent-soft); }
+.row .t { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .m { font-size: 11px; color: var(--muted); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px; }
+.b-AUTO_MATCHED { background: var(--auto-soft); color: var(--auto); }
+.b-NEEDS_REVIEW { background: var(--bad-soft); color: var(--bad); }
+.b-GENERAL_NOTE { background: var(--gen-soft); color: var(--gen); }
+.b-HUMAN_VERIFIED { background: var(--accent-soft); color: var(--accent); }
+.b-REJECTED { background: var(--bad-soft); color: var(--bad); }
+.swatch { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); vertical-align: middle; }
+#viewer { overflow: auto; position: relative; background: var(--bg); }
+.vtools { position: sticky; top: 0; z-index: 2; display: flex; gap: 6px; padding: 8px; }
+.page { position: relative; margin: 0 auto 20px; width: calc(var(--z) * 100%); max-width: none; }
+.page img { width: 100%; display: block; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+.hl { position: absolute; background: var(--hl); outline: 2px solid #e0a800; border-radius: 4px; pointer-events: none; }
+#panel { border-right: 1px solid var(--line); overflow: auto; padding: 14px 16px; background: var(--panel); }
+.sec { margin-bottom: 13px; }
+.lbl { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px; background: var(--bg); padding: 8px 10px; border-radius: 8px; }
+.note { font-size: 16px; background: var(--bg); padding: 10px 12px; border-radius: 8px; }
+.tay { color: #008a3e; font-size: 14px; margin-top: 4px; font-weight: 600; }
+.broken { font-family: "Traditional Arabic", serif; font-size: 19px; color: var(--muted); }
+.ayah { font-family: "Qaloon", "Traditional Arabic", serif; font-size: 25px; line-height: 2.0; background: var(--bg); padding: 10px 12px; border-radius: 8px; }
+.w { cursor: pointer; border-radius: 4px; padding: 0 2px; }
+.w:hover { background: var(--line); }
+.w.sel { background: var(--accent); color: #fff; }
+.refrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+select, input, textarea { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); }
+input.ref { width: 90px; direction: ltr; text-align: center; }
+input.reviewer { width: 150px; font-size: 13px; }
+textarea { width: 100%; min-height: 54px; resize: vertical; font-size: 13px; }
+.chosen { font-family: "Qaloon", "Traditional Arabic", serif; font-size: 21px; color: var(--accent); min-height: 30px; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; position: sticky; bottom: 0; background: var(--panel); padding-top: 8px; }
+.actions .primary { grid-column: span 2; padding: 9px; font-size: 15px; }
+.status-line { font-size: 12px; padding: 6px 10px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); margin-bottom: 10px; }
+.dup-warn { font-size: 12px; padding: 6px 10px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); margin-bottom: 10px; }
+.conflict-banner { font-size: 12px; padding: 6px 10px; border-radius: 8px; background: var(--bad-soft); color: var(--bad); margin-bottom: 8px; display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>مراجعة هوامش قالون (التجربة المحسّنة)</h1>
+  <input id="reviewerId" class="reviewer" placeholder="هوية المراجع (مثلاً: scholar_1)" value="">
+  <div class="progress"><span id="ptext"></span><div class="bar"><i id="pbar"></i></div></div>
+  <button id="btnExport" class="primary">تصدير review_decisions.json</button>
+  <label><button id="btnImport">استيراد قرارات</button><input type="file" id="fileImport" accept=".json" hidden></label>
+</header>
+<main>
+  <aside id="list"><div class="filters" id="filters"></div><div id="rows"></div></aside>
+  <section id="viewer">
+    <div class="vtools">
+      <button data-z="1">صفحة كاملة</button><button data-z="1.8">تكبير</button><button data-z="2.6">تكبير أكثر</button>
+    </div>
+    <div class="page" id="page" style="--z:1"><img id="img" alt="صفحة المصحف"><div class="hl" id="hl"></div></div>
+  </section>
+  <section id="panel"></section>
+</main>
+<script src="review_data_pilot.js"></script>
+<script>
+const R = window.REVIEW, ITEMS = R.items, REF = R.ref, SN = R.surahs;
+const PAGE_W = 484.8, PAGE_H = 700.2;
+const KEY = "qaloon-pilot-decisions-v2";
+const REV_KEY = "qaloon-pilot-reviewer-id";
+let decisions = {};
+try { decisions = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+const reviewerInput = document.getElementById("reviewerId");
+reviewerInput.value = localStorage.getItem(REV_KEY) || "";
+reviewerInput.addEventListener("input", () => localStorage.setItem(REV_KEY, reviewerInput.value.trim()));
+
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(decisions)); } catch (e) {} };
+const STATUS_AR = {
+  AUTO_MATCHED: "مطابقة آلية (فحص عيني)",
+  NEEDS_REVIEW: "يحتاج مراجعة",
+  GENERAL_NOTE: "ملاحظة عامة",
+  HUMAN_VERIFIED: "معتمد بشرياً",
+  REJECTED: "مرفوض",
+  DEFERRED: "مؤجّل"
+};
+const FILTERS = [
+  ["todo", "لم يُراجع"],
+  ["all", "الكل"],
+  ["NEEDS_REVIEW", "يحتاج مراجعة"],
+  ["AUTO_MATCHED", "آلي (تقريبي)"],
+  ["GENERAL_NOTE", "عامة"],
+  ["dup", "تكرار محتمل"],
+  ["deferred", "مؤجّل"],
+  ["done", "تمت"]
+];
+let filter = "todo", cur = 0, zoom = 1.6, state = {}, lastConflicts = 0;
+
+const strip = s => (s || "").normalize("NFKC").replace(/[\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/[^ء-ي]/g, "");
+const refLabel = r => { if (!r) return "—"; const [s, x] = r.split(":"); return `${SN[s] || s} ${s}:${x}`; };
+const visible = () => ITEMS.map((_, i) => i).filter(i => {
+  const it = ITEMS[i], d = decisions[it.id];
+  if (filter === "todo") return !d;
+  if (filter === "done") return !!d && d.decision !== "defer";
+  if (filter === "deferred") return !!d && d.decision === "defer";
+  if (filter === "dup") return !!it.possible_duplicate;
+  if (filter === "all") return true;
+  return it.verification_status === filter;
+});
+
+function renderFilters() {
+  document.getElementById("filters").innerHTML = FILTERS.map(([k, t]) =>
+    `<button class="chip ${filter === k ? "on" : ""}" data-f="${k}">${t}</button>`).join("");
+}
+function renderList() {
+  const v = visible();
+  document.getElementById("rows").innerHTML = v.map(i => {
+    const it = ITEMS[i], d = decisions[it.id];
+    const mark = d ? ({ accept: "✓", edit: "✎", general_note: "◌", reject: "✕", defer: "⏸" })[d.decision] || "•" : "";
+    const hex = (it.semantic_color && it.semantic_color.primary_hex) || "#000000";
+    return `<div class="row ${i === cur ? "cur" : ""}" data-i="${i}">
+      <div class="t">${it.note || it.tayyiba || it.extracted_word || "—"}</div><div>${mark}</div>
+      <div class="m"><span>ص ${it.page}</span>
+        <span class="swatch" style="background:${hex}"></span>
+        <span class="badge b-${it.verification_status}">${Math.round((it.confidence || 0) * 100)}%</span>
+        ${it.possible_duplicate ? "<span>⚠ مكرر</span>" : ""}
+      </div></div>`;
+  }).join("") || `<p style="padding:14px;color:var(--muted)">لا توجد سجلات في هذا التصنيف.</p>`;
+  const done = Object.values(decisions).filter(d => d.decision !== "defer").length;
+  document.getElementById("ptext").textContent = `${done} / ${ITEMS.length}`;
+  document.getElementById("pbar").style.width = (100 * done / Math.max(1, ITEMS.length)) + "%";
+  const el = document.querySelector(".row.cur"); if (el) el.scrollIntoView({ block: "nearest" });
+}
+
+function words(ref) { return (REF[ref] || "").split(/\s+/).filter(Boolean); }
+function findPhrase(ref, phrase) {
+  const ws = words(ref), n = (phrase || "").split(/\s+/).filter(Boolean).length, target = strip(phrase);
+  if (!n || !target) return null;
+  for (let i = 0; i + n <= ws.length; i++) if (strip(ws.slice(i, i + n).join(" ")) === target) return [i, i + n - 1];
+  return null;
+}
+function initState(it) {
+  const d = decisions[it.id];
+  const afterRef = d && d.after && d.after.surah && d.after.ayah ? `${d.after.surah}:${d.after.ayah}` : null;
+  const ref = afterRef || it.suggested || (it.candidates && it.candidates[0]) || null;
+  const word = (d && d.after && d.after.word) || it.word || "";
+  state = { ref, sel: ref && word ? findPhrase(ref, word) : null, comment: (d && d.reviewer_comment) || "" };
+}
+function chosenWord() {
+  if (!state.ref || !state.sel) return "";
+  return words(state.ref).slice(state.sel[0], state.sel[1] + 1).join(" ");
+}
+
+function renderPanel() {
+  const it = ITEMS[cur]; if (!it) { document.getElementById("panel").innerHTML = ""; return; }
+  const d = decisions[it.id];
+  const opts = [...new Set([...(it.suggested ? [it.suggested] : []), ...(it.candidates || []), ...(state.ref ? [state.ref] : [])])];
+  const ws = state.ref ? words(state.ref) : [];
+  const col = it.semantic_color || { primary_hex: "#000000", label_ar: "اعتيادي" };
+  document.getElementById("panel").innerHTML = `
+    <div id="conflictBanner" class="conflict-banner" style="display:${lastConflicts ? "block" : "none"}">
+      تم اكتشاف ${lastConflicts} تعارض(ات) عند الاستيراد وتم حفظ القرارات السابقة في سجل التعديلات (history).
+    </div>
+    ${d ? `<div class="status-line">القرار المحفوظ: <b>${d.decision}</b> (${d.review_status}) — ${d.reviewed_at || ""} · المراجع: ${d.reviewer_id || "غير محدد"}</div>` : ""}
+    ${it.possible_duplicate ? `<div class="dup-warn">تنبيه: هذا السجل مصنّف كتكرار محتمل (لم يُحذف تلقائياً).</div>` : ""}
+    <div class="sec">
+      <div class="meta-grid">
+        <div><b>المعرّف:</b> ${it.id}</div>
+        <div><b>الصفحة:</b> مطبوعة ${it.page} / PDF ${it.pdf_page}</div>
+        <div><b>درجة المطابقة:</b> ${Math.round((it.confidence || 0) * 100)}% (${it.legacy_status})</div>
+        <div><b>اللون الدلالي:</b> <span class="swatch" style="background:${col.primary_hex}"></span> ${col.label_ar}</div>
+        <div style="grid-column:span 2"><b>سبب الاقتراح:</b> ${it.match_reason || "—"}</div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="lbl">نص الهامش ${it.ayah_kufi_in_pdf ? `· رقم الآية بالعدّ الكوفي في PDF: ${it.ayah_kufi_in_pdf}` : ""}</div>
+      <div class="note">${it.prefix ? `<b>${it.prefix}</b> ` : ""}${it.note || "<i>(بلا نص شاطبية)</i>"}
+        ${it.tayyiba ? `<div class="tay">زيادة الطيبة: ${it.tayyiba}</div>` : ""}</div>
+    </div>
+    ${it.extracted_word ? `<div class="sec"><div class="lbl">الكلمة المستخرجة من PDF (خام)</div><div class="broken">${it.extracted_word}</div></div>` : ""}
+    <div class="sec">
+      <div class="lbl">السورة والآية المقترحة (العدّ المدني — النص الرسمي)</div>
+      <div class="refrow">
+        <select id="selRef">${opts.map(r => `<option value="${r}" ${r === state.ref ? "selected" : ""}>${refLabel(r)}${r === it.suggested ? " ★" : ""}</option>`).join("")}</select>
+        <input class="ref" id="inRef" placeholder="2:255" value="">
+      </div>
+    </div>
+    <div class="sec">
+      <div class="lbl">اختر الكلمة المرتبطة (اضغط Shift+نقر لتحديد أكثر من كلمة)</div>
+      <div class="ayah" id="ayah">${ws.map((w, i) => `<span class="w ${state.sel && i >= state.sel[0] && i <= state.sel[1] ? "sel" : ""}" data-w="${i}">${w}</span>`).join(" ") || "<i>اختر آية</i>"}</div>
+      <div class="chosen">${chosenWord() || "—"}</div>
+    </div>
+    <div class="sec">
+      <div class="lbl">تعليق المراجع (اختياري)</div>
+      <textarea id="inComment" placeholder="أضف ملاحظة علمية أو سبب التعديل...">${state.comment || ""}</textarea>
+    </div>
+    <div class="actions">
+      <button class="primary" id="aAccept">✓ قبول / اعتماد التعديل (Enter)</button>
+      <button id="aGeneral">◌ تحويل لملاحظة عامة (G)</button>
+      <button class="warn" id="aDefer">⏸ تأجيل المراجعة (P)</button>
+      <button class="danger" id="aReject">✕ رفض المطابقة (R)</button>
+      <button id="aPrev">→ السابق</button>
+      <button id="aNext">التالي ←</button>
+    </div>`;
+}
+
+function renderImage() {
+  const it = ITEMS[cur]; if (!it) return;
+  const img = document.getElementById("img"), hl = document.getElementById("hl");
+  img.src = `pages/${String(it.pdf_page).padStart(4, "0")}.jpg`;
+  const top = Math.max(0, (it.y || 100) - 16) / PAGE_H * 100, h = 26 / PAGE_H * 100;
+  const left = it.footnote ? 4 : 66, width = it.footnote ? 92 : 30;
+  Object.assign(hl.style, { top: top + "%", height: h + "%", left: left + "%", width: width + "%" });
+  document.getElementById("page").style.setProperty("--z", zoom);
+}
+
+function show(i) { cur = i; initState(ITEMS[cur]); renderList(); renderPanel(); renderImage(); }
+function step(dir) {
+  const v = visible(); if (!v.length) return;
+  let k = v.indexOf(cur); k = k < 0 ? 0 : Math.min(v.length - 1, Math.max(0, k + dir)); show(v[k]);
+}
+function nextTodo() {
+  const order = ITEMS.map((_, i) => i), start = cur;
+  const k = order.find(i => i > start && !decisions[ITEMS[i].id]) ?? order.find(i => !decisions[ITEMS[i].id]);
+  if (k !== undefined) show(k); else { renderList(); renderPanel(); }
+}
+
+function parseRef(r) {
+  if (!r || !r.includes(":")) return { surah: null, ayah: null };
+  const [s, a] = r.split(":").map(Number);
+  return { surah: s || null, ayah: a || null };
+}
+
+function recordDecision(kind) {
+  const it = ITEMS[cur];
+  const commentEl = document.getElementById("inComment");
+  const comment = commentEl ? commentEl.value.trim() : "";
+  const reviewerId = reviewerInput.value.trim() || "unassigned_reviewer";
+  const now = new Date().toISOString();
+  const prev = decisions[it.id];
+  const before = {
+    surah: parseRef(it.suggested).surah,
+    ayah: parseRef(it.suggested).ayah,
+    word: it.word || null,
+    verification_status: it.verification_status
+  };
+
+  let decision = kind, review_status = "HUMAN_VERIFIED", after = { ...before };
+  if (kind === "accept_or_edit") {
+    if (!state.ref) return alert("اختر سورة وآية أولاً");
+    const { surah, ayah } = parseRef(state.ref);
+    const word = chosenWord() || null;
+    const same = state.ref === it.suggested && strip(word || "") === strip(it.word || "");
+    decision = same ? "accept" : "edit";
+    after = { surah, ayah, word, verification_status: "HUMAN_VERIFIED" };
+  } else if (kind === "general_note") {
+    review_status = "GENERAL_NOTE";
+    after = { surah: parseRef(state.ref).surah, ayah: null, word: null, verification_status: "GENERAL_NOTE" };
+  } else if (kind === "reject") {
+    review_status = "REJECTED";
+    after = { surah: null, ayah: null, word: null, verification_status: "REJECTED" };
+  } else if (kind === "defer") {
+    review_status = "NEEDS_REVIEW";
+    after = { ...before, verification_status: "NEEDS_REVIEW" };
+  }
+
+  const history = prev && Array.isArray(prev.history) ? [...prev.history] : [];
+  history.push({ timestamp: now, reviewer_id: reviewerId, action: decision, before, after, comment: comment || null });
+
+  decisions[it.id] = {
+    record_id: it.id,
+    decision,
+    before,
+    after,
+    reviewer_comment: comment || null,
+    reviewer_id: reviewerId,
+    reviewed_at: now,
+    review_status,
+    history
+  };
+  save();
+  nextTodo();
+}
+
+function importDecisionsPayload(incoming) {
+  let conflicts = 0;
+  for (const [id, rec] of Object.entries(incoming || {})) {
+    const existing = decisions[id];
+    if (existing && (existing.decision !== rec.decision || JSON.stringify(existing.after) !== JSON.stringify(rec.after))) {
+      conflicts++;
+      const mergedHistory = [...(existing.history || []), ...(rec.history || [])];
+      decisions[id] = { ...rec, conflict_detected: true, history: mergedHistory };
+    } else {
+      decisions[id] = rec;
+    }
+  }
+  lastConflicts = conflicts;
+  save();
+  show(cur);
+  return conflicts;
+}
+
+window.__PILOT_API__ = { recordDecision, importDecisionsPayload, getDecisions: () => decisions, show };
+
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t.dataset.f) { filter = t.dataset.f; renderFilters(); const v = visible(); if (v.length && !v.includes(cur)) show(v[0]); else renderList(); }
+  else if (t.closest(".row")) show(+t.closest(".row").dataset.i);
+  else if (t.dataset.w !== undefined) {
+    const i = +t.dataset.w;
+    state.sel = e.shiftKey && state.sel ? [Math.min(state.sel[0], i), Math.max(state.sel[1], i)] : [i, i];
+    renderPanel();
+  }
+  else if (t.dataset.z) { zoom = +t.dataset.z; renderImage(); }
+  else if (t.id === "aAccept") recordDecision("accept_or_edit");
+  else if (t.id === "aGeneral") recordDecision("general_note");
+  else if (t.id === "aDefer") recordDecision("defer");
+  else if (t.id === "aReject") recordDecision("reject");
+  else if (t.id === "aNext") step(1);
+  else if (t.id === "aPrev") step(-1);
+  else if (t.id === "btnImport") document.getElementById("fileImport").click();
+});
+document.addEventListener("change", e => {
+  if (e.target.id === "selRef" || e.target.id === "inRef") {
+    const r = e.target.value.trim();
+    if (!REF[r]) return alert("رقم الآية غير موجود: " + r);
+    state.ref = r; state.sel = ITEMS[cur].word ? findPhrase(r, ITEMS[cur].word) : null; renderPanel();
+  }
+  if (e.target.id === "fileImport") {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(t => importDecisionsPayload(JSON.parse(t)));
+  }
+});
+document.getElementById("btnExport").onclick = () => {
+  const blob = new Blob([JSON.stringify(decisions, null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "review_decisions.json"; a.click();
+};
+
+renderFilters();
+const first = visible()[0]; show(first !== undefined ? first : 0);
+</script>
+</body>
+</html>

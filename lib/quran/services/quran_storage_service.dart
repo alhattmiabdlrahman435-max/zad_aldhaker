@@ -14,6 +14,8 @@ import '../models/quran_surah_metadata.dart';
 class QuranStorageService {
   static const String _settingsKey = 'quran_reader_settings_v1';
   static const String _bookmarksKey = 'quran_bookmarks_v1';
+  static const String _masteryKey = 'quran_page_mastery_v1';
+  static const String _onboardingKey = 'quran_onboarding_seen_v1';
 
   static final ValueNotifier<int> quranDataChangedNotifier = ValueNotifier<int>(0);
 
@@ -173,5 +175,87 @@ class QuranStorageService {
     } catch (_) {
       return null;
     }
+  }
+
+  static String _masteryKeyFor(int riwayahId) =>
+      riwayahId == 0 ? _masteryKey : 'quran_page_mastery_r${riwayahId}_v1';
+
+  /// Loads per-page review mastery records keyed by page number (`1..604`).
+  static Future<Map<int, QuranPageMastery>> loadPageMasteryMap({
+    int riwayahId = 0,
+  }) async {
+    final raw = await _readRaw(_masteryKeyFor(riwayahId));
+    if (raw == null || raw.isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final out = <int, QuranPageMastery>{};
+      for (final entry in decoded.entries) {
+        final page = int.tryParse(entry.key);
+        if (page != null && entry.value is Map) {
+          out[page] = QuranPageMastery.fromJson(
+            Map<String, dynamic>.from(entry.value as Map),
+          );
+        }
+      }
+      return out;
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// Computes and stores a completed or exited review session's page mastery.
+  static Future<QuranPageMastery> recordPageMasterySession({
+    required int pageNumber,
+    required int revealedAyahs,
+    required int totalAyahs,
+    required int mistakesCount,
+    int riwayahId = 0,
+  }) async {
+    final clampedPage = pageNumber.clamp(1, 604);
+    final safeTotal = totalAyahs <= 0 ? 1 : totalAyahs;
+    final coveragePct = ((revealedAyahs / safeTotal) * 100).clamp(0, 100).round();
+    final penalty = mistakesCount * 7;
+    final accuracyPct = (coveragePct - penalty).clamp(0, 100);
+
+    final map = Map<int, QuranPageMastery>.from(
+      await loadPageMasteryMap(riwayahId: riwayahId),
+    );
+    final prev = map[clampedPage];
+    final next = QuranPageMastery(
+      pageNumber: clampedPage,
+      bestAccuracyPct:
+          prev == null ? accuracyPct : (accuracyPct > prev.bestAccuracyPct ? accuracyPct : prev.bestAccuracyPct),
+      lastAccuracyPct: accuracyPct,
+      attemptsCount: (prev?.attemptsCount ?? 0) + 1,
+      lastMistakesCount: mistakesCount,
+      lastPracticedAt: DateTime.now(),
+    );
+    map[clampedPage] = next;
+
+    await _writeRaw(
+      _masteryKeyFor(riwayahId),
+      jsonEncode({
+        for (final e in map.entries) '${e.key}': e.value.toJson(),
+      }),
+    );
+    return next;
+  }
+
+  static Future<int?> loadRiwayahLastPage(int mushafId) async {
+    final raw = await _readRaw('quran_riwayah_last_page_$mushafId');
+    return raw == null ? null : int.tryParse(raw);
+  }
+
+  static Future<void> saveRiwayahLastPage(int mushafId, int page) async {
+    await _writeRaw('quran_riwayah_last_page_$mushafId', '$page');
+  }
+
+  static Future<bool> hasSeenOnboarding() async {
+    final raw = await _readRaw(_onboardingKey);
+    return raw == '1';
+  }
+
+  static Future<void> markOnboardingSeen() async {
+    await _writeRaw(_onboardingKey, '1');
   }
 }

@@ -52,6 +52,7 @@ dependencies:
   scrollable_positioned_list: ^0.3.8
   audioplayers: ^6.5.1
   speech_to_text: ^7.4.0
+  flutter_svg: ^2.0.17
   tilawa_sdk:
     path: ../quran_refs/tilawa/packages/tilawa-flutter
 
@@ -80,12 +81,20 @@ flutter:
   assets:
     - assets/images/
     - assets/quran/
+    - assets/quran/nahhas_margins/
+    - assets/quran/nahhas_scholarly/
 
   fonts:
     - family: Cairo
       fonts:
         - asset: assets/fonts/Cairo-Regular.ttf
         - asset: assets/fonts/Cairo-Bold.ttf
+    - family: QaloonNahhas
+      fonts:
+        - asset: assets/fonts/Qaloon.ttf
+    - family: UthmanicHafs
+      fonts:
+        - asset: assets/fonts/UthmanicHafs.ttf
 
 flutter_launcher_icons:
   android: true

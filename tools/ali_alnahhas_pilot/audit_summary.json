@@ -1,0 +1,134 @@
+{
+  "cross_file": {
+    "full_equals_min": true,
+    "surahs": 114,
+    "ayahs_full": 6214,
+    "ayahs_text_only": 6214,
+    "ayahs_ref_v10": 6214,
+    "text_mismatches_full_vs_text_only": 0,
+    "empty_ayahs": 0
+  },
+  "notes": {
+    "declared_stats": {
+      "total": 1555,
+      "verified": 1196,
+      "probable": 187,
+      "needs_review": 58,
+      "general": 114,
+      "reviewed": 0,
+      "deleted": 0
+    },
+    "actual_attached": 1383,
+    "actual_unplaced": 172,
+    "actual_total": 1555,
+    "status_breakdown": {
+      "verified": 1196,
+      "probable": 187,
+      "general": 114,
+      "needs_review": 58
+    },
+    "verified_match_type_breakdown": {
+      "exact": 992,
+      "none": 187,
+      "letters+ayah_number": 204
+    },
+    "multi_note_ayahs": 193,
+    "with_tayyiba": 108,
+    "attached_with_word": 1383,
+    "attached_without_word": 0,
+    "duplicate_ids": [],
+    "exact_duplicate_groups_count": 4,
+    "exact_duplicate_groups": [
+      {
+        "surah": 2,
+        "ayah": 281,
+        "word": "يُّمِلَّ هُوَ",
+        "note": "",
+        "ids": [
+          "p0049-0",
+          "p0049-1"
+        ]
+      },
+      {
+        "surah": 5,
+        "ayah": 59,
+        "word": "هُزُؤاٗ",
+        "note": "قالون بإبدال الواو همزة",
+        "ids": [
+          "p0118-2",
+          "p0119-0"
+        ]
+      },
+      {
+        "surah": 15,
+        "ayah": 61,
+        "word": "جَا ءَالَ",
+        "note": "قالون بحذف الهمزة الأولى مع القصر والتوسط، والقصر أ ولى",
+        "ids": [
+          "p0266-1",
+          "p0266-3"
+        ]
+      },
+      {
+        "surah": 19,
+        "ayah": 1,
+        "word": "كَٓهَيَعَٓصَٓۖ",
+        "note": "",
+        "ids": [
+          "p0306-0",
+          "p0306-7"
+        ]
+      }
+    ]
+  },
+  "m1_extracted": {
+    "total_pages": 605,
+    "page_sizes": {
+      "(484.8, 700.2)": 605
+    },
+    "notes_count": 1466,
+    "footnotes_count": 95,
+    "notes_with_y": 1561,
+    "note_sources": {
+      "shatibiyya": 1531,
+      "tayyiba": 30
+    },
+    "note_colors": {
+      "#000000": 1449,
+      "#e36c0a": 9,
+      "#ff0000": 26,
+      "#00b050": 110,
+      "#7030a0": 46,
+      "#002060": 2
+    },
+    "highlights_total": 6707,
+    "highlights_with_bbox": 6707,
+    "highlights_without_bbox": 0,
+    "highlight_categories": {
+      "meem_jam_silah": 2611,
+      "ghunna_lam_ra_tayyiba": 1796,
+      "tayyiba": 54,
+      "different_letter": 2246
+    },
+    "highlight_colors": {
+      "#7030a0": 2611,
+      "#e36c0a": 1796,
+      "#00b050": 54,
+      "#ff0000": 2246
+    },
+    "ayah_markers_total": 6239,
+    "ayah_markers_with_bbox": 6239,
+    "warnings_total": 336
+  },
+  "review_tool": {
+    "review_items_total": 359,
+    "review_status_breakdown": {
+      "probable": 187,
+      "general": 114,
+      "needs_review": 58
+    },
+    "unique_review_pages": 242,
+    "actual_jpg_files": 242,
+    "missing_review_jpgs": []
+  }
+}

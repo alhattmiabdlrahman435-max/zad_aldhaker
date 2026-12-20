@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:qcf_quran_lite/qcf_quran_lite.dart' show MushafEdition;
+import 'quran_reciters.dart';
+
+export 'quran_reciters.dart';
 
 enum QuranReadingMode {
   mushafPage,
@@ -74,161 +77,6 @@ enum QuranRepeatScope {
 
 /// Curated verse-by-verse Quran reciter definition supporting offline caching
 /// and multiple Qira'at / Riwayat.
-class QuranReciter {
-  final String id;
-  final String nameAr;
-  final String riwayahAr;
-  final String styleAr;
-  final String everyAyahFolder;
-  final bool isEducational;
-
-  const QuranReciter({
-    required this.id,
-    required this.nameAr,
-    required this.riwayahAr,
-    required this.styleAr,
-    required this.everyAyahFolder,
-    this.isEducational = false,
-  });
-
-  /// Direct verse MP3 URL (`SSSAAA.mp3`) on EveryAyah CDN.
-  String ayahAudioUrl(int surahNumber, int ayahNumber) {
-    final s = surahNumber.clamp(1, 114).toString().padLeft(3, '0');
-    final a = ayahNumber.clamp(1, 286).toString().padLeft(3, '0');
-    return 'https://everyayah.com/data/$everyAyahFolder/$s$a.mp3';
-  }
-
-  /// Word-by-word pronunciation MP3 URL (`SSS_AAA_WWW.mp3`) on QuranCDN.
-  static String wordAudioUrl(
-    int surahNumber,
-    int ayahNumber,
-    int wordPosition1Based,
-  ) {
-    final s = surahNumber.clamp(1, 114).toString().padLeft(3, '0');
-    final a = ayahNumber.clamp(1, 286).toString().padLeft(3, '0');
-    final w = wordPosition1Based.clamp(1, 200).toString().padLeft(3, '0');
-    return 'https://audio.qurancdn.com/wbw/${s}_${a}_$w.mp3';
-  }
-
-  static const List<QuranReciter> all = [
-    QuranReciter(
-      id: 'alafasy',
-      nameAr: 'مشاري راشد العفاسي',
-      riwayahAr: 'حفص عن عاصم',
-      styleAr: 'مرتل',
-      everyAyahFolder: 'Alafasy_128kbps',
-    ),
-    QuranReciter(
-      id: 'husary',
-      nameAr: 'محمود خليل الحصري',
-      riwayahAr: 'حفص عن عاصم',
-      styleAr: 'مرتل متقن',
-      everyAyahFolder: 'Husary_128kbps',
-    ),
-    QuranReciter(
-      id: 'husary_muallim',
-      nameAr: 'محمود خليل الحصري (المعلّم)',
-      riwayahAr: 'حفص عن عاصم',
-      styleAr: 'المصحف المعلم للحفظ',
-      everyAyahFolder: 'Husary_Muallim_128kbps',
-      isEducational: true,
-    ),
-    QuranReciter(
-      id: 'ayman_sowaid',
-      nameAr: 'د. أيمن رشدي سويد',
-      riwayahAr: 'حفص عن عاصم',
-      styleAr: 'تلاوة تعليمية مجوّدة',
-      everyAyahFolder: 'Ayman_Sowaid_64kbps',
-      isEducational: true,
-    ),
-    QuranReciter(
-      id: 'minshawy_murattal',
-      nameAr: 'محمد صديق المنشاوي',
-      riwayahAr: 'حفص عن عاصم',
-      styleAr: 'مرتل',
-      everyAyahFolder: 'Minshawy_Murattal_128kbps',
-    ),
-    QuranReciter(
-      id: 'abdul_basit_murattal',
-      nameAr: 'عبد الباسط عبد الصمد',
-      riwayahAr: 'حفص عن عاصم',
-      styleAr: 'مرتل',
-      everyAyahFolder: 'Abdul_Basit_Murattal_192kbps',
-    ),
-    QuranReciter(
-      id: 'maher_almuaiqly',
-      nameAr: 'ماهر المعيقلي',
-      riwayahAr: 'حفص عن عاصم',
-      styleAr: 'مرتل',
-      everyAyahFolder: 'MaherAlMuaiqly128kbps',
-    ),
-    QuranReciter(
-      id: 'yasser_addussary',
-      nameAr: 'ياسر الدوسري',
-      riwayahAr: 'حفص عن عاصم',
-      styleAr: 'مرتل',
-      everyAyahFolder: 'Yasser_Ad-Dussary_128kbps',
-    ),
-    QuranReciter(
-      id: 'nasser_alqatami',
-      nameAr: 'ناصر القطامي',
-      riwayahAr: 'حفص عن عاصم',
-      styleAr: 'مرتل',
-      everyAyahFolder: 'Nasser_Alqatami_128kbps',
-    ),
-    QuranReciter(
-      id: 'sudais',
-      nameAr: 'عبد الرحمن السديس',
-      riwayahAr: 'حفص عن عاصم',
-      styleAr: 'مرتل الحرم المكي',
-      everyAyahFolder: 'Abdurrahmaan_As-Sudais_192kbps',
-    ),
-    QuranReciter(
-      id: 'shuraym',
-      nameAr: 'سعود الشريم',
-      riwayahAr: 'حفص عن عاصم',
-      styleAr: 'مرتل الحرم المكي',
-      everyAyahFolder: 'Saood_ash-Shuraym_128kbps',
-    ),
-    QuranReciter(
-      id: 'hudhaify',
-      nameAr: 'علي بن عبد الرحمن الحذيفي',
-      riwayahAr: 'حفص عن عاصم',
-      styleAr: 'مرتل الحرم النبوي',
-      everyAyahFolder: 'Hudhaify_128kbps',
-    ),
-    QuranReciter(
-      id: 'warsh_ibrahim_aldosary',
-      nameAr: 'إبراهيم الدوسري',
-      riwayahAr: 'ورش عن نافع',
-      styleAr: 'مرتل بالروايات',
-      everyAyahFolder: 'warsh/warsh_ibrahim_aldosary_128kbps',
-    ),
-    QuranReciter(
-      id: 'warsh_abdul_basit',
-      nameAr: 'عبد الباسط عبد الصمد',
-      riwayahAr: 'ورش عن نافع',
-      styleAr: 'مرتل بالروايات',
-      everyAyahFolder: 'warsh/warsh_Abdul_Basit_128kbps',
-    ),
-    QuranReciter(
-      id: 'warsh_yassin_jazaery',
-      nameAr: 'ياسين الجزائري',
-      riwayahAr: 'ورش عن نافع',
-      styleAr: 'مرتل بالروايات',
-      everyAyahFolder: 'warsh/warsh_yassin_al_jazaery_64kbps',
-    ),
-  ];
-
-  static QuranReciter byId(String? id) {
-    if (id == null || id.isEmpty) return all.first;
-    return all.firstWhere(
-      (r) => r.id == id,
-      orElse: () => all.first,
-    );
-  }
-}
-
 enum MushafPaperTheme {
   parchment(
     labelAr: 'ورق المصحف',
@@ -238,6 +86,16 @@ enum MushafPaperTheme {
     borderColor: Color(0xFFC6A15B),
     bannerBgColor: Color(0xFFF2E9D2),
     highlightColor: Color(0xFFC6A15B),
+    isDark: false,
+  ),
+  warm(
+    labelAr: 'ورق دافئ',
+    paperColor: Color(0xFFFFF5E1),
+    inkColor: Color(0xFF2B1E12),
+    accentColor: Color(0xFF174C3C),
+    borderColor: Color(0xFFC89B54),
+    bannerBgColor: Color(0xFFF7E9CE),
+    highlightColor: Color(0xFFC89B54),
     isDark: false,
   ),
   white(
@@ -293,6 +151,7 @@ enum MushafPaperTheme {
 }
 
 class QuranBookmark {
+  final int riwayahId;
   final int surahNumber;
   final int ayahNumber;
   final int pageNumber;
@@ -301,6 +160,7 @@ class QuranBookmark {
   final DateTime createdAt;
 
   const QuranBookmark({
+    this.riwayahId = 0,
     required this.surahNumber,
     required this.ayahNumber,
     required this.pageNumber,
@@ -309,9 +169,12 @@ class QuranBookmark {
     required this.createdAt,
   });
 
-  String get key => '$surahNumber:$ayahNumber';
+  String get key => riwayahId == 0
+      ? '$surahNumber:$ayahNumber'
+      : 'r$riwayahId:$surahNumber:$ayahNumber';
 
   Map<String, dynamic> toJson() => {
+        'riwayahId': riwayahId,
         'surahNumber': surahNumber,
         'ayahNumber': ayahNumber,
         'pageNumber': pageNumber,
@@ -322,6 +185,7 @@ class QuranBookmark {
 
   factory QuranBookmark.fromJson(Map<String, dynamic> map) {
     return QuranBookmark(
+      riwayahId: (map['riwayahId'] as num?)?.toInt() ?? 0,
       surahNumber: (map['surahNumber'] as num?)?.toInt() ?? 1,
       ayahNumber: (map['ayahNumber'] as num?)?.toInt() ?? 1,
       pageNumber: (map['pageNumber'] as num?)?.toInt() ?? 1,
@@ -353,6 +217,8 @@ class QuranReaderSettings {
   final bool autoTurnPage;
   final bool useHighAccuracyVoiceModel;
   final bool strictCorrectionHold;
+  final int interAyahPauseSeconds;
+  final int autoScrollSpeed;
 
   const QuranReaderSettings({
     this.lastPage = 1,
@@ -374,6 +240,8 @@ class QuranReaderSettings {
     this.autoTurnPage = true,
     this.useHighAccuracyVoiceModel = false,
     this.strictCorrectionHold = false,
+    this.interAyahPauseSeconds = 0,
+    this.autoScrollSpeed = 2,
   });
 
   QuranReciter get reciter => QuranReciter.byId(reciterId);
@@ -398,6 +266,8 @@ class QuranReaderSettings {
     bool? autoTurnPage,
     bool? useHighAccuracyVoiceModel,
     bool? strictCorrectionHold,
+    int? interAyahPauseSeconds,
+    int? autoScrollSpeed,
   }) {
     return QuranReaderSettings(
       lastPage: (lastPage ?? this.lastPage).clamp(1, 604),
@@ -422,6 +292,9 @@ class QuranReaderSettings {
           useHighAccuracyVoiceModel ?? this.useHighAccuracyVoiceModel,
       strictCorrectionHold:
           strictCorrectionHold ?? this.strictCorrectionHold,
+      interAyahPauseSeconds:
+          (interAyahPauseSeconds ?? this.interAyahPauseSeconds).clamp(0, 15),
+      autoScrollSpeed: (autoScrollSpeed ?? this.autoScrollSpeed).clamp(1, 3),
     );
   }
 
@@ -445,6 +318,8 @@ class QuranReaderSettings {
         'autoTurnPage': autoTurnPage,
         'useHighAccuracyVoiceModel': useHighAccuracyVoiceModel,
         'strictCorrectionHold': strictCorrectionHold,
+        'interAyahPauseSeconds': interAyahPauseSeconds,
+        'autoScrollSpeed': autoScrollSpeed,
       };
 
   factory QuranReaderSettings.fromJson(Map<String, dynamic> map) {
@@ -495,6 +370,62 @@ class QuranReaderSettings {
           map['useHighAccuracyVoiceModel'] as bool? ?? false,
       strictCorrectionHold:
           map['strictCorrectionHold'] as bool? ?? false,
+      interAyahPauseSeconds:
+          ((map['interAyahPauseSeconds'] as num?)?.toInt() ?? 0).clamp(0, 15),
+      autoScrollSpeed:
+          ((map['autoScrollSpeed'] as num?)?.toInt() ?? 2).clamp(1, 3),
+    );
+  }
+}
+
+/// Persisted memorization mastery record for a Mushaf page (`1..604`).
+class QuranPageMastery {
+  final int pageNumber;
+  final int bestAccuracyPct;
+  final int lastAccuracyPct;
+  final int attemptsCount;
+  final int lastMistakesCount;
+  final DateTime lastPracticedAt;
+
+  const QuranPageMastery({
+    required this.pageNumber,
+    required this.bestAccuracyPct,
+    required this.lastAccuracyPct,
+    required this.attemptsCount,
+    required this.lastMistakesCount,
+    required this.lastPracticedAt,
+  });
+
+  String get ratingLabelAr {
+    if (bestAccuracyPct >= 95) return 'متقن ممتاز';
+    if (bestAccuracyPct >= 80) return 'جيد جداً';
+    if (bestAccuracyPct >= 60) return 'بحاجة لمراجعة';
+    return 'قيد التثبيت';
+  }
+
+  Map<String, dynamic> toJson() => {
+        'pageNumber': pageNumber,
+        'bestAccuracyPct': bestAccuracyPct,
+        'lastAccuracyPct': lastAccuracyPct,
+        'attemptsCount': attemptsCount,
+        'lastMistakesCount': lastMistakesCount,
+        'lastPracticedAt': lastPracticedAt.toIso8601String(),
+      };
+
+  factory QuranPageMastery.fromJson(Map<String, dynamic> map) {
+    return QuranPageMastery(
+      pageNumber: ((map['pageNumber'] as num?)?.toInt() ?? 1).clamp(1, 604),
+      bestAccuracyPct:
+          ((map['bestAccuracyPct'] as num?)?.toInt() ?? 0).clamp(0, 100),
+      lastAccuracyPct:
+          ((map['lastAccuracyPct'] as num?)?.toInt() ?? 0).clamp(0, 100),
+      attemptsCount:
+          ((map['attemptsCount'] as num?)?.toInt() ?? 1).clamp(1, 9999),
+      lastMistakesCount:
+          ((map['lastMistakesCount'] as num?)?.toInt() ?? 0).clamp(0, 999),
+      lastPracticedAt:
+          DateTime.tryParse(map['lastPracticedAt'] as String? ?? '') ??
+          DateTime.now(),
     );
   }
 }
