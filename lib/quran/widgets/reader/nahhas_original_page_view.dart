@@ -8,7 +8,9 @@ import '../../models/quran_digital_qiraat_models.dart';
 import '../../models/quran_nahhas_mushaf_models.dart';
 import '../../models/quran_nahhas_page_models.dart';
 import '../../services/nahhas_audio_controller.dart';
+import '../../services/nahhas_bookmarks_store.dart';
 import '../../services/nahhas_moshaf_layout_registry.dart';
+import '../../services/nahhas_reader_prefs.dart';
 import '../../services/nahhas_remote_zip_streamer.dart';
 import '../../services/qiraat_usool_highlighter.dart';
 import '../sanaa_mushaf_chrome.dart' show toArabicIndicDigits;
@@ -338,8 +340,15 @@ class _NahhasOriginalPageViewState extends State<NahhasOriginalPageView> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                ColorFiltered(
-                  colorFilter: colorFilter,
+                ListenableBuilder(
+                  listenable: NahhasReaderPrefs.instance,
+                  builder: (_, child) {
+                    final boosted = NahhasReaderPrefs.instance.clarityBoost;
+                    final activeFilter = boosted
+                        ? NahhasReaderPrefs.clarityBoostFilter(isDark: widget.isDark)
+                        : colorFilter;
+                    return ColorFiltered(colorFilter: activeFilter, child: child);
+                  },
                   child: isZoomedMargin
                       ? ClipRect(
                           child: OverflowBox(
@@ -360,7 +369,10 @@ class _NahhasOriginalPageViewState extends State<NahhasOriginalPageView> {
                       : imageWidget,
                 ),
                 ListenableBuilder(
-                  listenable: NahhasAudioController.instance,
+                  listenable: Listenable.merge([
+                    NahhasAudioController.instance,
+                    NahhasBookmarksStore.instance,
+                  ]),
                   builder: (_, _) {
                     final audio = NahhasAudioController.instance;
                     final liveAudioAyah = audio.activePage == widget.pageNumber
@@ -374,6 +386,8 @@ class _NahhasOriginalPageViewState extends State<NahhasOriginalPageView> {
                         notedMadaniKeys: const {},
                         isDark: widget.isDark,
                         bodyBox: overlayBodyBox,
+                        bookmarkColors: NahhasBookmarksStore.instance
+                            .colorMapForPage(widget.pageNumber, widget.mushafId),
                       ),
                     );
                   },

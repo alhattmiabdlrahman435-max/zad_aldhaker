@@ -12,6 +12,7 @@ import 'mushaf_smart_quiz_sheet.dart';
 /// Interactive body of `لوحة الإتقان والمراجعة الذكية` showing due SRS reviews,
 /// mastery map with performance progression, and top repeated mistakes.
 class MushafMasteryDashboardBody extends StatefulWidget {
+  final BuildContext? hostContext;
   final List<QuranPageMastery> entries;
   final HifzMasteryOverview overview;
   final int currentPage;
@@ -20,6 +21,7 @@ class MushafMasteryDashboardBody extends StatefulWidget {
 
   const MushafMasteryDashboardBody({
     super.key,
+    this.hostContext,
     required this.entries,
     required this.overview,
     required this.currentPage,
@@ -44,8 +46,20 @@ class _MushafMasteryDashboardBodyState
     final totalPages = widget.entries.length;
     final masteredPages =
         widget.entries.where((e) => e.bestAccuracyPct >= 85).length;
-    final weakPages =
-        widget.entries.where((e) => e.lastAccuracyPct < 80).length;
+    final weakPageNums = widget.entries
+        .where((e) => e.lastAccuracyPct < 80)
+        .map((e) => e.pageNumber)
+        .toSet();
+    final extraWeakCards = widget.overview.weakCards
+        .where((c) => c.cardType != 'page' || !weakPageNums.contains(c.pageNumber))
+        .length;
+    final needsReviewCount = weakPageNums.length + extraWeakCards;
+
+    void openOnHost(void Function(BuildContext targetCtx) action) {
+      final target = widget.hostContext ?? Navigator.of(context).context;
+      Navigator.pop(context);
+      if (target.mounted) action(target);
+    }
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -87,13 +101,10 @@ class _MushafMasteryDashboardBodyState
                       CupertinoIcons.exclamationmark_triangle,
                       size: 20,
                     ),
-                    onPressed: () {
-                      Navigator.pop(context);
-                      showMushafMistakeHistorySheet(
-                        context: context,
-                        onJumpToLocation: widget.onJumpToLocation,
-                      );
-                    },
+                    onPressed: () => openOnHost((c) => showMushafMistakeHistorySheet(
+                      context: c,
+                      onJumpToLocation: widget.onJumpToLocation,
+                    )),
                   ),
                   IconButton(
                     tooltip: 'الاختبار الذكي',
@@ -102,14 +113,11 @@ class _MushafMasteryDashboardBodyState
                       color: AppColors.primary,
                       size: 20,
                     ),
-                    onPressed: () {
-                      Navigator.pop(context);
-                      showMushafSmartQuizSheet(
-                        context: context,
-                        currentPage: widget.currentPage,
-                        onJumpToLocation: widget.onJumpToLocation,
-                      );
-                    },
+                    onPressed: () => openOnHost((c) => showMushafSmartQuizSheet(
+                      context: c,
+                      currentPage: widget.currentPage,
+                      onJumpToLocation: widget.onJumpToLocation,
+                    )),
                   ),
                 ],
               ),
@@ -138,9 +146,7 @@ class _MushafMasteryDashboardBodyState
                   Expanded(
                     child: _DashStatTile(
                       label: 'تحتاج مراجعة',
-                      value: toArabicIndicDigits(
-                        weakPages + widget.overview.weakCards.length,
-                      ),
+                      value: toArabicIndicDigits(needsReviewCount),
                       isDark: isDark,
                     ),
                   ),
@@ -202,12 +208,15 @@ class _MushafMasteryDashboardBodyState
               FilledButton.icon(
                 style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
                 onPressed: () {
+                  final target = widget.hostContext ?? Navigator.of(context).context;
                   Navigator.pop(context);
-                  showMushafSmartQuizSheet(
-                    context: context,
-                    currentPage: widget.currentPage,
-                    onJumpToLocation: widget.onJumpToLocation,
-                  );
+                  if (target.mounted) {
+                    showMushafSmartQuizSheet(
+                      context: target,
+                      currentPage: widget.currentPage,
+                      onJumpToLocation: widget.onJumpToLocation,
+                    );
+                  }
                 },
                 icon: const Icon(CupertinoIcons.sparkles, size: 17),
                 label: const Text('بدء الاختبار الذكي'),
@@ -395,11 +404,14 @@ class _MushafMasteryDashboardBodyState
         if (i == mistakes.length) {
           return OutlinedButton.icon(
             onPressed: () {
+              final target = widget.hostContext ?? Navigator.of(ctx).context;
               Navigator.pop(ctx);
-              showMushafMistakeHistorySheet(
-                context: context,
-                onJumpToLocation: widget.onJumpToLocation,
-              );
+              if (target.mounted) {
+                showMushafMistakeHistorySheet(
+                  context: target,
+                  onJumpToLocation: widget.onJumpToLocation,
+                );
+              }
             },
             icon: const Icon(CupertinoIcons.list_bullet, size: 17),
             label: const Text('عرض سجل الأخطاء التاريخي الكامل'),

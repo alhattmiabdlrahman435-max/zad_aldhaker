@@ -48,3 +48,22 @@ app.*.map.json
 # Local raw media and icon packs not bundled in pubspec.yaml
 assets/audio/
 assets/appicon/
+
+# Release signing secrets (never commit)
+android/key.properties
+*.jks
+*.keystore
+
+# Local workspace archives, editor state, and unrelated personal files
+.vscode/
+app_flutter/
+lib.zip
+twasot.tar
+01.pdf
+ITG LEC*.pdf
+Leveraging_COBIT*.pdf
+WhatsApp Ptt*.ogg
+أصول رواية*.pdf
+findings.md
+progress.md
+task_plan.md

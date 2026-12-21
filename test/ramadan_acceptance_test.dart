@@ -277,6 +277,7 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump();
       expect(find.text('متابعة الصيام'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 11));
 
       RamadanDatabase.setInstanceForTest(null);
     });
@@ -372,7 +373,20 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
       await tester.pump();
       expect(find.text('العبادات والسنن'), findsOneWidget);
+      for (int i = 0; i < 40; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+        await tester.pump();
+        if (find.text('السنن اليومية والرواتب').evaluate().isNotEmpty) break;
+      }
+      if (find.text('السنن اليومية والرواتب').evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          find.text('السنن اليومية والرواتب'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+      }
       expect(find.text('السنن اليومية والرواتب'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 11));
 
       RamadanDatabase.setInstanceForTest(null);
     });

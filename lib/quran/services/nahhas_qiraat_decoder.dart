@@ -49,6 +49,33 @@ class NahhasQiraatDecoder {
 
   bool get isLoaded => _rawis != null;
 
+  List<String> get rawiNames => _rawis ?? const [];
+
+  /// Returns the set of rawi indices (1..19) that differ from Hafs (`r[0]`)
+  /// on any phrase in `(surah, ayah)` along with a brief summary per rawi.
+  Map<int, String> rawiDiffsVsHafs(int surah, int ayah) {
+    final diffs = diffsForAyah(surah, ayah);
+    final out = <int, List<String>>{};
+    for (final d in diffs) {
+      int hafsMask = 0;
+      for (final r in d.readings) {
+        if ((r.bitmask & 1) != 0) {
+          hafsMask = r.bitmask;
+          break;
+        }
+      }
+      for (final r in d.readings) {
+        if (r.bitmask == hafsMask || r.isAllRawis) continue;
+        for (var i = 1; i < 20; i++) {
+          if ((r.bitmask & (1 << i)) != 0) {
+            out.putIfAbsent(i, () => []).add('${d.phrase}: ${r.tawjeeh}');
+          }
+        }
+      }
+    }
+    return out.map((k, v) => MapEntry(k, v.take(2).join(' • ')));
+  }
+
   Future<void> ensureLoaded() {
     if (_rawis != null) return Future.value();
     return _loadFuture ??= _load().whenComplete(() => _loadFuture = null);

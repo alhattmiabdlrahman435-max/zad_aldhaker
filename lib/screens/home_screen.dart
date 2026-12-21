@@ -29,7 +29,11 @@ import '../widgets/ios_glass_tab_bar.dart';
 import '../widgets/sanaa_home_hero.dart';
 import '../widgets/section_card.dart';
 import '../widgets/yemeni_ornaments.dart';
+import 'asma_husna_screen.dart';
+import 'hisn_almuslim_screen.dart';
 import 'islamic_calendar_screen.dart';
+import 'verified_duas_screen.dart';
+import 'virtues_hadiths_screen.dart';
 import 'reminders_screen.dart';
 import 'settings_screen.dart';
 import 'tasbeeh_screen.dart';
@@ -403,6 +407,33 @@ class _HomeScreenState extends State<HomeScreen> {
 
     // --- Duas & Ruqyah ---
     {
+      'title': 'الأدعية والأذكار الموثّقة (الدرر السنية)',
+      'subtitle': '١٤٢ دعاءً صحيحاً وحسناً + ٣٤ ذكراً بالفضل والتدقيق',
+      'icon': CupertinoIcons.checkmark_shield_fill,
+      'iconColor': AppColors.success,
+      'category': 'duas',
+      'customCount': 176,
+      'openScreen': 'verified_duas',
+    },
+    {
+      'title': 'حصن المسلم (موثّق بالتخريج)',
+      'subtitle': '١٣٣ باباً و٣٠٢ ذكراً ودعاءً بالتكرار والمصادر',
+      'icon': CupertinoIcons.shield_fill,
+      'iconColor': AppColors.primary,
+      'category': 'duas',
+      'customCount': 302,
+      'openScreen': 'hisn',
+    },
+    {
+      'title': 'أسماء الله الحسنى ومعانيها',
+      'subtitle': 'الأسماء الـ ٩٩ بالأدلة القرآنية والنبوية والشرح',
+      'icon': CupertinoIcons.sparkles,
+      'iconColor': AppColors.accent,
+      'category': 'duas',
+      'customCount': 99,
+      'openScreen': 'asma',
+    },
+    {
       'title': 'أدعية النبي ﷺ',
       'subtitle': 'الدعوات المأثورة والسنن النبوية',
       'icon': CupertinoIcons.book_fill,
@@ -452,6 +483,15 @@ class _HomeScreenState extends State<HomeScreen> {
     },
 
     // --- Virtues & Others ---
+    {
+      'title': 'موسوعة الفضائل والأحاديث النبوية',
+      'subtitle': '٩٧٢ حديثاً من الصحيحين والأربعين النووية والقدسية',
+      'icon': CupertinoIcons.collections_solid,
+      'iconColor': AppColors.primary,
+      'category': 'virtues',
+      'customCount': 972,
+      'openScreen': 'virtues',
+    },
     {
       'title': 'فضل الدعاء',
       'subtitle': 'معاني الدعاء وفضله ومكانته في السنة',
@@ -592,6 +632,29 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openTasbeeh() {
     Navigator.of(context, rootNavigator: true).push(
       CupertinoPageRoute(builder: (_) => const TasbeehScreen()),
+    );
+  }
+
+  void _openCustomScreen(String? key) {
+    final Widget screen;
+    switch (key) {
+      case 'asma':
+        screen = const AsmaHusnaScreen();
+        break;
+      case 'hisn':
+        screen = const HisnAlmuslimScreen();
+        break;
+      case 'verified_duas':
+        screen = const VerifiedDuasScreen();
+        break;
+      case 'virtues':
+        screen = const VirtuesHadithsScreen();
+        break;
+      default:
+        return;
+    }
+    Navigator.of(context, rootNavigator: true).push(
+      CupertinoPageRoute(builder: (_) => screen),
     );
   }
 
@@ -1736,9 +1799,11 @@ class _HomeScreenState extends State<HomeScreen> {
               subtitle: card['subtitle'] as String,
               icon: card['icon'] as IconData,
               iconColor: card['iconColor'] as Color,
-              itemCount: adhkarList?.length,
+              itemCount: (card['customCount'] as int?) ?? adhkarList?.length,
               onTap: () {
-                if (card['isTasbeehScreen'] == true) {
+                if (card['openScreen'] != null) {
+                  _openCustomScreen(card['openScreen'] as String?);
+                } else if (card['isTasbeehScreen'] == true) {
                   _openTasbeeh();
                 } else if (adhkarList != null) {
                   _openZekrList(adhkarList);
@@ -1823,10 +1888,12 @@ class _HomeScreenState extends State<HomeScreen> {
               subtitle: card['subtitle'] as String,
               icon: card['icon'] as IconData,
               iconColor: card['iconColor'] as Color,
-              itemCount: adhkarList?.length,
+              itemCount: (card['customCount'] as int?) ?? adhkarList?.length,
               matchSnippet: matchSnippet,
               onTap: () {
-                if (card['isTasbeehScreen'] == true) {
+                if (card['openScreen'] != null) {
+                  _openCustomScreen(card['openScreen'] as String?);
+                } else if (card['isTasbeehScreen'] == true) {
                   _openTasbeeh();
                 } else if (adhkarList != null) {
                   _openZekrList(adhkarList, initialIndex: matchedIndex);

@@ -1,7 +1,21 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:qcf_quran_lite/qcf_quran_lite.dart' show getVerse;
 
+import '../../models/quran_surah_metadata.dart';
 import '../../services/nahhas_scholarly_store.dart';
+import '../sanaa_mushaf_chrome.dart' show toArabicIndicDigits;
+
+enum NahhasTafsirSource {
+  moyasar('الميسّر'),
+  saady('السعدي'),
+  mokhtasar('المختصر'),
+  asbab('أسباب النزول'),
+  mutashabihat('المتشابهات');
+
+  const NahhasTafsirSource(this.labelAr);
+  final String labelAr;
+}
 
 class NahhasRiwayahDiffItem {
   const NahhasRiwayahDiffItem({
@@ -206,61 +220,66 @@ class NahhasRiwayahTafsirTabs {
   static Widget buildTafsirTab({
     required List<NahhasWordMeaning> wordsMeanings,
     required String? tafsirText,
+    required NahhasTafsirSource activeSource,
+    required ValueChanged<NahhasTafsirSource> onSelectSource,
+    required bool isLoadingSource,
+    required List<String> mutashabihatKeys,
+    required String rawiLabel,
+    required List<NahhasRiwayahDiffItem> riwayahItems,
     required Color cardBg,
     required Color accent,
+    required Color diffCol,
     required Color textColor,
     required Color muted,
   }) {
+    final gramDiffs = riwayahItems.where((e) => e.isGrammatical).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (wordsMeanings.isNotEmpty) ...[
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'معاني الكلمات',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: accent,
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final src in NahhasTafsirSource.values) ...[
+                ChoiceChip(
+                  key: Key('nahhas_tafsir_src_${src.name}'),
+                  label: Text(
+                    src.labelAr,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                   ),
+                  selected: activeSource == src,
+                  onSelected: (_) => onSelectSource(src),
                 ),
-                const SizedBox(height: 8),
-                for (var i = 0; i < wordsMeanings.length; i++) ...[
-                  if (i > 0)
-                    Divider(
-                        height: 14,
-                        thickness: 0.6,
-                        color: muted.withValues(alpha: 0.2)),
-                  Text(
-                    '﴿${wordsMeanings[i].word}﴾',
-                    style: TextStyle(
-                      fontFamily: 'UthmanicHafs',
-                      fontSize: 17.5,
-                      color: accent,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    wordsMeanings[i].meaning,
-                    style: TextStyle(
-                        fontSize: 13.5, height: 1.6, color: textColor),
-                  ),
-                ],
+                const SizedBox(width: 6),
               ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (gramDiffs.isNotEmpty) ...[
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: diffCol.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: diffCol.withValues(alpha: 0.3)),
+            ),
+            child: Text(
+              'تنبيه فروق الرواية ($rawiLabel): توجد فروق فرشيّة/نحوية في هذه الآية — راجع تبويب «توجيه الرواية» لأثرها في المعنى.',
+              style: TextStyle(fontSize: 11.8, height: 1.45, color: diffCol, fontWeight: FontWeight.w700),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
         ],
-        if (tafsirText == null || tafsirText.isEmpty)
-          _emptyCard(cardBg, muted, 'لا يتوفر تفسير مسجّل لهذه الآية.')
+        if (isLoadingSource)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator(strokeWidth: 2.2)),
+          )
+        else if (activeSource == NahhasTafsirSource.mutashabihat)
+          _buildMutashabihatCard(mutashabihatKeys, cardBg, accent, textColor, muted)
+        else if (tafsirText == null || tafsirText.isEmpty)
+          _emptyCard(cardBg, muted, 'لا يتوفر نص مسجّل في «${activeSource.labelAr}» لهذه الآية.')
         else
           Container(
             padding: const EdgeInsets.all(14),
@@ -272,27 +291,96 @@ class NahhasRiwayahTafsirTabs {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'التفسير الميسّر للآية',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: accent,
-                  ),
+                  activeSource.labelAr,
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: accent),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   tafsirText,
                   textAlign: TextAlign.justify,
-                  style: TextStyle(
-                    fontSize: 14.2,
-                    height: 1.85,
-                    color: textColor,
-                  ),
+                  style: TextStyle(fontSize: 14.2, height: 1.85, color: textColor),
                 ),
               ],
             ),
           ),
+        if (wordsMeanings.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'معاني الكلمات',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: accent),
+                ),
+                const SizedBox(height: 8),
+                for (var i = 0; i < wordsMeanings.length; i++) ...[
+                  if (i > 0) Divider(height: 14, thickness: 0.6, color: muted.withValues(alpha: 0.2)),
+                  Text(
+                    '﴿${wordsMeanings[i].word}﴾',
+                    style: TextStyle(fontFamily: 'UthmanicHafs', fontSize: 17.5, color: accent),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    wordsMeanings[i].meaning,
+                    style: TextStyle(fontSize: 13.5, height: 1.6, color: textColor),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ],
+    );
+  }
+
+  static Widget _buildMutashabihatCard(
+    List<String> keys,
+    Color cardBg,
+    Color accent,
+    Color textColor,
+    Color muted,
+  ) {
+    if (keys.isEmpty) {
+      return _emptyCard(cardBg, muted, 'لا توجد متشابهات لفظية مسجّلة لهذه الآية.');
+    }
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'المتشابهات اللفظية (${toArabicIndicDigits(keys.length)})',
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: accent),
+          ),
+          const SizedBox(height: 8),
+          for (var i = 0; i < keys.length; i++) ...[
+            if (i > 0) Divider(height: 14, thickness: 0.6, color: muted.withValues(alpha: 0.2)),
+            Builder(builder: (_) {
+              final parts = keys[i].split(':');
+              final s = int.tryParse(parts[0]) ?? 1;
+              final a = parts.length > 1 ? (int.tryParse(parts[1]) ?? 1) : 1;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'سورة ${QuranSurahMetadata.nameAr(s)} • آية ${toArabicIndicDigits(a)}',
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: accent),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    getVerse(s, a),
+                    style: TextStyle(fontFamily: 'UthmanicHafs', fontSize: 16.5, height: 1.75, color: textColor),
+                  ),
+                ],
+              );
+            }),
+          ],
+        ],
+      ),
     );
   }
 

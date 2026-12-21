@@ -36,7 +36,12 @@ class NahhasAudioMiniBar extends StatelessWidget {
           NahhasPlayMode.ayahOnly => 'الآية',
           NahhasPlayMode.currentPage => 'الصفحة',
           NahhasPlayMode.fullSurah => 'السورة',
+          NahhasPlayMode.hifzRange => 'حفظ',
         };
+        final hifzBadge = ctrl.hifzBadge;
+        final subLine = hifzBadge != null
+            ? '${ctrl.reciter.nameAr} • $hifzBadge'
+            : ctrl.reciter.nameAr;
         final title = ayah != null
             ? '${QuranSurahMetadata.nameAr(ayah.surah)} • آية ${toArabicIndicDigits(ayah.ayahMadani)} ($modeLabel)'
             : ctrl.activeFullSurah != null
@@ -91,7 +96,7 @@ class NahhasAudioMiniBar extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        ctrl.reciter.nameAr,
+                        subLine,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 10.5, color: mutedColor),

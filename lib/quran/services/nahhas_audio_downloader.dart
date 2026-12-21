@@ -1,13 +1,67 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../models/nahhas_audio_models.dart';
 import '../models/quran_nahhas_page_models.dart';
 
-/// Pure HTTP offline audio downloader helper for Section 3 (`NahhasAudioController`).
+/// Pure HTTP offline audio downloader & cache path helper for Section 3.
 class NahhasAudioDownloader {
   const NahhasAudioDownloader._();
+
+  static Directory? _baseDirCache;
+
+  static Future<Directory> reciterDir(String reciterId, {Directory? override}) async {
+    if (override != null) {
+      return Directory('${override.path}${Platform.pathSeparator}$reciterId');
+    }
+    _baseDirCache ??= Directory(
+      '${(await getApplicationDocumentsDirectory()).path}${Platform.pathSeparator}nahhas_audio',
+    );
+    return Directory('${_baseDirCache!.path}${Platform.pathSeparator}$reciterId');
+  }
+
+  static Future<File> localAyahFile(String reciterId, int surah, int mappedAyah, {Directory? override}) async {
+    final dir = await reciterDir(reciterId, override: override);
+    final s = surah.clamp(1, 114).toString().padLeft(3, '0');
+    final a = mappedAyah.clamp(1, 286).toString().padLeft(3, '0');
+    return File('${dir.path}${Platform.pathSeparator}$s$a.mp3');
+  }
+
+  static Future<File> localSurahFile(String reciterId, int surah, {Directory? override}) async {
+    final dir = await reciterDir(reciterId, override: override);
+    final s = surah.clamp(1, 114).toString().padLeft(3, '0');
+    return File('${dir.path}${Platform.pathSeparator}$s.mp3');
+  }
+
+  static Future<int> downloadedBytes(String reciterId, {Directory? override}) async {
+    final dir = await reciterDir(reciterId, override: override);
+    if (!dir.existsSync()) return 0;
+    var sum = 0;
+    for (final e in dir.listSync()) {
+      if (e is File && e.path.endsWith('.mp3')) sum += e.lengthSync();
+    }
+    return sum;
+  }
+
+  static Future<void> deleteReciterDownloads(String reciterId, {Directory? override}) async {
+    final dir = await reciterDir(reciterId, override: override);
+    if (dir.existsSync()) await dir.delete(recursive: true);
+  }
+
+  static List<NahhasQueuedAyah> buildSurahQueue(int surah, NahhasAyahRectsData rects) {
+    final out = <NahhasQueuedAyah>[];
+    final seenKufi = <int>{};
+    for (var p = 1; p <= rects.totalPages; p++) {
+      for (final o in rects.ayahsOnPage(p)) {
+        if (o.surah == surah && seenKufi.add(o.ayahKufi)) {
+          out.add(NahhasQueuedAyah(pageNumber: p, ayah: o));
+        }
+      }
+    }
+    return out;
+  }
 
   static Future<void> downloadAyahList({
     required NahhasQaloonReciter reciter,

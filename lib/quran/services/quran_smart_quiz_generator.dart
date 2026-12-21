@@ -45,11 +45,15 @@ class QuranSmartQuizGenerator {
     required SmartQuizScope scope,
     required int currentPage,
     int maxQuestions = 6,
+    int riwayahId = 0,
+    int? seed,
   }) async {
     final targets = <(int surah, int ayah, String tag)>[];
 
     if (scope == SmartQuizScope.errorAndDuePriority) {
-      final overview = await QuranHifzAnalyticsStore.instance.loadOverview();
+      final overview = await QuranHifzAnalyticsStore.instance.loadOverview(
+        riwayahId: riwayahId,
+      );
       for (final m in overview.topMistakes) {
         targets.add((m.surah, m.ayah, 'خطأ متكرر (×${m.repeatCount})'));
       }
@@ -105,7 +109,10 @@ class QuranSmartQuizGenerator {
 
     final seen = <String>{};
     final questions = <SmartQuizQuestion>[];
-    final rng = math.Random(currentPage * 31 + scope.index);
+    final rng = math.Random(seed ?? DateTime.now().microsecondsSinceEpoch);
+    if (scope != SmartQuizScope.errorAndDuePriority && targets.length > maxQuestions) {
+      targets.shuffle(rng);
+    }
 
     for (final (s, a, tag) in targets) {
       if (questions.length >= maxQuestions) break;
@@ -129,9 +136,9 @@ class QuranSmartQuizGenerator {
         .split(RegExp(r'\s+'))
         .where((w) => w.isNotEmpty)
         .toList();
-    if (words.length < 4) return null;
+    if (words.length < 2) return null;
 
-    final splitIdx = math.max(2, (words.length * 0.42).floor().clamp(2, words.length - 2));
+    final splitIdx = math.max(1, (words.length * 0.42).floor().clamp(1, words.length - 1));
     final prompt = words.take(splitIdx).join(' ');
     final answer = words.skip(splitIdx).join(' ');
 
@@ -196,8 +203,8 @@ class QuranSmartQuizGenerator {
         .split(RegExp(r'\s+'))
         .where((w) => w.isNotEmpty)
         .toList();
-    if (words.length < 4) return text.trim();
-    final splitIdx = math.max(2, (words.length * 0.42).floor().clamp(2, words.length - 2));
+    if (words.length < 2) return text.trim();
+    final splitIdx = math.max(1, (words.length * 0.42).floor().clamp(1, words.length - 1));
     return words.skip(splitIdx).join(' ');
   }
 }

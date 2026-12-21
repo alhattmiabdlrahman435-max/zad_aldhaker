@@ -80,6 +80,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/names/
+    - assets/duas/
     - assets/quran/
     - assets/quran/nahhas_margins/
     - assets/quran/nahhas_scholarly/

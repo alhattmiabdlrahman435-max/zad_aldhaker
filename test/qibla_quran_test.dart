@@ -33,6 +33,7 @@ import 'package:zad_aldhaker/services/qibla_compass_service.dart';
 import 'package:zad_aldhaker/theme/app_theme.dart';
 import 'package:zad_aldhaker/utils/hijri_utils.dart';
 import 'package:zad_aldhaker/widgets/ios_glass_tab_bar.dart';
+import 'package:zad_aldhaker/widgets/prayer_monitor_section.dart';
 import 'package:zad_aldhaker/widgets/qibla_compass_widget.dart';
 
 Widget _wrapRtlApp(Widget child) {
@@ -931,11 +932,26 @@ void main() {
         RamadanDatabase.setInstanceForTest(db);
       });
 
-      await tester.pumpWidget(_wrapRtlApp(const PrayerMonitorScreen()));
+      await tester.pumpWidget(
+        _wrapRtlApp(
+          const Scaffold(
+            body: SingleChildScrollView(
+              child: PrayerMonitorSection(
+                mode: PrayerMonitorMode.reportsAndRewards,
+              ),
+            ),
+          ),
+        ),
+      );
       await _pumpUntilFound(tester, find.text('معاينة وطباعة تقرير الالتزام'));
 
-      expect(find.text('مراقبة الصلاة والرواتب'), findsOneWidget);
+      expect(find.text('إحصائيات التأخير والمحافظة'), findsOneWidget);
 
+      await tester.scrollUntilVisible(
+        find.text('خريطة الصلوات الخمس (من السبت إلى الجمعة)'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('خريطة الصلوات الخمس (من السبت إلى الجمعة)'), findsOneWidget);
       final expectedLabel =
           DateTime.now().weekday == DateTime.friday ? 'صلاة الجمعة' : 'الظهر';

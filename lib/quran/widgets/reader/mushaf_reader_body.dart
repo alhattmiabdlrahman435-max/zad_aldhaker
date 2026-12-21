@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:qcf_quran_lite/qcf_quran_lite.dart';
 import '../../models/quran_models.dart';
@@ -27,6 +28,7 @@ class MushafReaderBody extends StatelessWidget {
   final List<HighlightVerse> highlights;
   final AyahHighlightStyle highlightStyle;
   final bool autoScrollActive;
+  final ValueListenable<int>? autoScrollRemaining;
   final VoidCallback onHapticLight;
   final void Function(int surah, int ayah, int wordIndex, String wordText)
       onWordTap;
@@ -48,6 +50,7 @@ class MushafReaderBody extends StatelessWidget {
     required this.highlights,
     required this.highlightStyle,
     required this.autoScrollActive,
+    this.autoScrollRemaining,
     required this.onHapticLight,
     required this.onWordTap,
     required this.onOpenQuickJump,
@@ -283,6 +286,7 @@ class MushafReaderBody extends StatelessWidget {
                 paper: paper,
                 currentPage: currentPage,
                 speedLevel: settings.autoScrollSpeed,
+                remainingSeconds: autoScrollRemaining,
                 onCycleSpeed: onCycleAutoScrollSpeed,
                 onStop: onStopAutoScroll,
               ),

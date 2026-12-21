@@ -75,6 +75,7 @@ Future<void> showNahhasRiwayahTafsirSheet({
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
     builder: (_) => _NahhasScholarlySheetBody(
+      surah: surah,
       surahName: surahName,
       ayahDisplay: ayahDisplay,
       ayahKufi: ayahKufi,
@@ -92,6 +93,7 @@ Future<void> showNahhasRiwayahTafsirSheet({
 
 class _NahhasScholarlySheetBody extends StatefulWidget {
   const _NahhasScholarlySheetBody({
+    required this.surah,
     required this.surahName,
     required this.ayahDisplay,
     required this.ayahKufi,
@@ -105,6 +107,7 @@ class _NahhasScholarlySheetBody extends StatefulWidget {
     required this.initialTab,
   });
 
+  final int surah;
   final String surahName;
   final int ayahDisplay;
   final int ayahKufi;
@@ -124,6 +127,29 @@ class _NahhasScholarlySheetBody extends StatefulWidget {
 
 class _NahhasScholarlySheetBodyState extends State<_NahhasScholarlySheetBody> {
   late int _tab = widget.initialTab;
+  NahhasTafsirSource _tafsirSource = NahhasTafsirSource.moyasar;
+  bool _loadingExtra = false;
+  final Map<NahhasTafsirSource, String?> _extraTexts = {};
+  List<String>? _mutashabihatKeys;
+
+  Future<void> _selectTafsirSource(NahhasTafsirSource src) async {
+    setState(() => _tafsirSource = src);
+    if (src == NahhasTafsirSource.moyasar) return;
+    if (src == NahhasTafsirSource.mutashabihat && _mutashabihatKeys != null) return;
+    if (src != NahhasTafsirSource.mutashabihat && _extraTexts.containsKey(src)) return;
+    setState(() => _loadingExtra = true);
+    final store = NahhasScholarlyStore.instance;
+    if (src == NahhasTafsirSource.mutashabihat) {
+      _mutashabihatKeys = await store.mutashabihatForAyah(widget.surah, widget.ayahKufi);
+    } else if (src == NahhasTafsirSource.saady) {
+      _extraTexts[src] = await store.saadyForAyah(widget.surah, widget.ayahKufi);
+    } else if (src == NahhasTafsirSource.mokhtasar) {
+      _extraTexts[src] = await store.mokhtasarForAyah(widget.surah, widget.ayahKufi);
+    } else if (src == NahhasTafsirSource.asbab) {
+      _extraTexts[src] = await store.asbabForAyah(widget.surah, widget.ayahKufi);
+    }
+    if (mounted) setState(() => _loadingExtra = false);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -234,9 +260,18 @@ class _NahhasScholarlySheetBodyState extends State<_NahhasScholarlySheetBody> {
                       else
                         NahhasRiwayahTafsirTabs.buildTafsirTab(
                           wordsMeanings: widget.wordsMeanings,
-                          tafsirText: widget.tafsirText,
+                          tafsirText: _tafsirSource == NahhasTafsirSource.moyasar
+                              ? widget.tafsirText
+                              : _extraTexts[_tafsirSource],
+                          activeSource: _tafsirSource,
+                          onSelectSource: _selectTafsirSource,
+                          isLoadingSource: _loadingExtra,
+                          mutashabihatKeys: _mutashabihatKeys ?? const [],
+                          rawiLabel: widget.rawiLabel,
+                          riwayahItems: widget.riwayahItems,
                           cardBg: cardBg,
                           accent: accent,
+                          diffCol: diffCol,
                           textColor: textColor,
                           muted: muted,
                         ),

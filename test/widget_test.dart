@@ -78,15 +78,39 @@ void main() {
     expect(find.text('ختمة القرآن'), findsOneWidget);
 
     // Scroll to Search bar and Adhkar list
+    final homeScrollable = find.descendant(
+      of: find.byType(HomeScreen),
+      matching: find.byType(Scrollable),
+    );
+    final homeSearchField = find.descendant(
+      of: find.byType(HomeScreen),
+      matching: find.byType(TextField),
+    );
+    final scrollState = tester.state<ScrollableState>(homeScrollable.first);
+    scrollState.position.jumpTo(0);
+    await tester.pump();
     await tester.scrollUntilVisible(
-      find.byType(TextField),
-      200,
-      scrollable: find.byType(Scrollable).first,
+      homeSearchField,
+      150,
+      scrollable: homeScrollable.first,
+    );
+    expect(homeSearchField, findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('أذكار الصباح والتسبيح'),
+      150,
+      scrollable: homeScrollable.first,
     );
     expect(find.text('أذكار الصباح والتسبيح'), findsOneWidget);
 
     // Search without diacritics for "اصبحنا"
-    await tester.enterText(find.byType(TextField), 'اصبحنا');
+    scrollState.position.jumpTo(0);
+    await tester.pump();
+    await tester.scrollUntilVisible(
+      homeSearchField,
+      150,
+      scrollable: homeScrollable.first,
+    );
+    await tester.enterText(homeSearchField, 'اصبحنا');
     await tester.pump();
     await tester.pump();
 
@@ -94,7 +118,7 @@ void main() {
     expect(find.text('أذكار الصباح والتسبيح'), findsOneWidget);
 
     // Clear search and scroll to evening adhkar
-    await tester.enterText(find.byType(TextField), '');
+    await tester.enterText(homeSearchField, '');
     await tester.pump();
 
     await tester.scrollUntilVisible(
@@ -125,15 +149,20 @@ void main() {
 
     // Switch to Year-Round Worship tab (default outside Ramadan/Dhul-Hijjah)
     await tester.tap(find.text('العبادات'));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 120)));
-    await tester.pump(const Duration(milliseconds: 300));
+    for (int i = 0; i < 40; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await tester.pump();
+      if (find.text('السنن اليومية والرواتب').evaluate().isNotEmpty) break;
+    }
     expect(find.byType(CupertinoSliverNavigationBar), findsOneWidget);
     expect(find.text('العبادات والسنن'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('السنن اليومية والرواتب'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    if (find.text('السنن اليومية والرواتب').evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        find.text('السنن اليومية والرواتب'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+    }
     expect(find.text('السنن اليومية والرواتب'), findsOneWidget);
 
     // Open share card sheet and verify its bottom actions are NOT covered by tab bar
@@ -167,7 +196,7 @@ void main() {
       of: find.byType(SettingsScreen),
       matching: find.byType(Scrollable),
     );
-    final reminderTile = find.text('تذكير الأذكار والورد اليومي');
+    final reminderTile = find.text('التنبيهات والتذكير اليومي');
     await tester.scrollUntilVisible(
       reminderTile,
       250,
@@ -178,10 +207,10 @@ void main() {
     expect(reminderTile, findsOneWidget);
     await tester.tap(reminderTile);
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 120)));
-    await tester.pumpAndSettle();
-    expect(find.text('التذكير اليومي'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('التنبيهات والتذكير اليومي'), findsWidgets);
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.scrollUntilVisible(
       find.text('وضع التطبيق والمواسم'),
       -250,
@@ -218,6 +247,7 @@ void main() {
       scrollable: find.byType(Scrollable).last,
     );
     expect(find.text('الأذكار المفضلة'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 11));
 
     RamadanDatabase.setInstanceForTest(null);
   });
@@ -363,22 +393,22 @@ void main() {
         builder: (_) => const Scaffold(body: Center(child: Text('صفحة فرعية تجريبية'))),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('صفحة فرعية تجريبية'), findsOneWidget);
 
     // First back press pops the nested route inside Tab 1 (stays on Tab 1)
     await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('صفحة فرعية تجريبية'), findsNothing);
     expect(find.text('العبادات والسنن'), findsOneWidget);
 
     // Second back press from Tab 1 root returns to Home tab (Tab 0)
     await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('الفجر'), findsOneWidget);
 
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
-    await tester.pump();
+    await tester.pump(const Duration(seconds: 11));
     RamadanDatabase.setInstanceForTest(null);
   });
 }

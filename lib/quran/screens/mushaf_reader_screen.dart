@@ -358,6 +358,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                         highlights: highlights,
                         highlightStyle: highlightStyle,
                         autoScrollActive: _autoScroll.isActive,
+                        autoScrollRemaining: _autoScroll.remainingSeconds,
                         onHapticLight: _hapticLight,
                         onWordTap: (s, a, w, text) => _coordinator.handleWordTap(
                           s,

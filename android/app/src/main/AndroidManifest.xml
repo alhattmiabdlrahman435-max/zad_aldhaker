@@ -60,6 +60,10 @@
             android:name=".AdhanPlayerService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+        <service
+            android:name=".NahhasMediaService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
         <receiver
             android:name=".AdhanAlarmReceiver"
             android:exported="false" />

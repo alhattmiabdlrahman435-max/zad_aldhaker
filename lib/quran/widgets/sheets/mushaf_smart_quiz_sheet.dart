@@ -4,6 +4,8 @@ import 'package:qcf_quran_lite/qcf_quran_lite.dart' show getPageData;
 import '../../../theme/app_colors.dart';
 import '../../models/quran_surah_metadata.dart';
 import '../../services/quran_hifz_analytics_store.dart';
+import '../../services/quran_review_controller.dart';
+import '../../services/quran_riwayah_mushaf_store.dart';
 import '../../services/quran_smart_quiz_generator.dart';
 import '../../services/quran_storage_service.dart';
 import '../sanaa_mushaf_chrome.dart' show toArabicIndicDigits;
@@ -62,25 +64,34 @@ class _SmartQuizSheetBodyState extends State<_SmartQuizSheetBody> {
     _loadQuestions();
   }
 
+  int get _activeRiwayahId =>
+      QuranRiwayahMushafStore.instance.activeMeta?.mushafId ?? 0;
+
   Future<void> _loadQuestions() async {
     setState(() {
-      _loading = true;
-      _index = 0;
-      _selectedChoice = null;
-      _selfRecallRevealed = false;
-      _correctCount = 0;
-      _mistakesCount = 0;
-      _finished = false;
+      _loading = true; _index = 0; _selectedChoice = null;
+      _selfRecallRevealed = false; _correctCount = 0;
+      _mistakesCount = 0; _finished = false;
     });
     final qs = await QuranSmartQuizGenerator.generate(
       scope: _scope,
       currentPage: widget.currentPage,
+      riwayahId: _activeRiwayahId,
     );
     if (!mounted) return;
-    setState(() {
-      _questions = qs;
-      _loading = false;
-    });
+    setState(() { _questions = qs; _loading = false; });
+  }
+
+  Future<void> _recordQuizMistake(SmartQuizQuestion q, String spoken) async {
+    await QuranHifzAnalyticsStore.instance.recordMistake(
+      QuranRecitationMistake(
+        surah: q.surah, ayah: q.ayah, wordIndex: 0,
+        expectedText: q.hiddenContinuation, spokenText: spoken,
+        errorTitle: 'خطأ في الاختبار الذكي',
+      ),
+      riwayahId: _activeRiwayahId,
+      pageNumberOverride: q.pageNumber,
+    );
   }
 
   bool get _hasAttempted => _selectedChoice != null || _selfRecallRevealed;
@@ -91,77 +102,59 @@ class _SmartQuizSheetBodyState extends State<_SmartQuizSheetBody> {
     final isCorrect = choiceIdx == q.correctChoiceIndex;
     setState(() {
       _selectedChoice = choiceIdx;
-      if (isCorrect) {
-        _correctCount++;
-      } else {
-        _mistakesCount++;
-      }
+      if (isCorrect) { _correctCount++; } else { _mistakesCount++; }
     });
     await QuranHifzAnalyticsStore.instance.recordReviewOutcome(
-      cardType: 'ayah',
-      pageNumber: q.pageNumber,
-      surah: q.surah,
-      ayah: q.ayah,
-      accuracyPct: isCorrect ? 100 : 40,
-      mistakesCount: isCorrect ? 0 : 1,
+      cardType: 'ayah', pageNumber: q.pageNumber, surah: q.surah, ayah: q.ayah,
+      riwayahId: _activeRiwayahId,
+      accuracyPct: isCorrect ? 100 : 40, mistakesCount: isCorrect ? 0 : 1,
       explicitQuality: isCorrect ? 4 : 0,
     );
+    if (!isCorrect) await _recordQuizMistake(q, q.choices[choiceIdx]);
   }
 
   Future<void> _gradeSelfRecall(bool knewIt) async {
     if (!_selfRecallRevealed || _index >= _questions.length) return;
     final q = _questions[_index];
-    setState(() {
-      if (knewIt) {
-        _correctCount++;
-      } else {
-        _mistakesCount++;
-      }
-    });
+    setState(() { if (knewIt) { _correctCount++; } else { _mistakesCount++; } });
     await QuranHifzAnalyticsStore.instance.recordReviewOutcome(
-      cardType: 'ayah',
-      pageNumber: q.pageNumber,
-      surah: q.surah,
-      ayah: q.ayah,
-      accuracyPct: knewIt ? 95 : 45,
-      mistakesCount: knewIt ? 0 : 1,
+      cardType: 'ayah', pageNumber: q.pageNumber, surah: q.surah, ayah: q.ayah,
+      riwayahId: _activeRiwayahId,
+      accuracyPct: knewIt ? 95 : 45, mistakesCount: knewIt ? 0 : 1,
       explicitQuality: knewIt ? 5 : 0,
     );
+    if (!knewIt) await _recordQuizMistake(q, 'تسميع غيبي غير مكتمل');
     await _advance();
   }
 
   Future<void> _advance() async {
     if (_index + 1 < _questions.length) {
-      setState(() {
-        _index++;
-        _selectedChoice = null;
-        _selfRecallRevealed = false;
-      });
+      setState(() { _index++; _selectedChoice = null; _selfRecallRevealed = false; });
       return;
     }
 
     final total = _questions.length;
     final pct = total == 0 ? 0 : ((_correctCount / total) * 100).round();
-    final pageData = getPageData(widget.currentPage);
-    final totalOnPage = pageData.fold<int>(
-      0,
-      (s, e) => s + ((e['end'] as num).toInt() - (e['start'] as num).toInt() + 1),
-    );
-    await QuranStorageService.recordPageMasterySession(
-      pageNumber: widget.currentPage,
-      revealedAyahs: ((pct / 100) * totalOnPage).round().clamp(1, totalOnPage),
-      totalAyahs: totalOnPage,
-      mistakesCount: _mistakesCount,
-    );
-    final firstSeg = pageData.isNotEmpty ? pageData.first : null;
-    await QuranHifzAnalyticsStore.instance.recordReviewOutcome(
-      cardType: 'page',
-      pageNumber: widget.currentPage,
-      surah: firstSeg != null ? (firstSeg['surah'] as num).toInt() : 1,
-      ayah: firstSeg != null ? (firstSeg['start'] as num).toInt() : 1,
-      accuracyPct: pct,
-      mistakesCount: _mistakesCount,
-    );
+    if (_scope == SmartQuizScope.currentPage) {
+      final pageData = getPageData(widget.currentPage);
+      final totalOnPage = pageData.fold<int>(
+        0, (s, e) => s + ((e['end'] as num).toInt() - (e['start'] as num).toInt() + 1),
+      );
+      await QuranStorageService.recordPageMasterySession(
+        pageNumber: widget.currentPage,
+        revealedAyahs: ((pct / 100) * totalOnPage).round().clamp(0, totalOnPage),
+        totalAyahs: totalOnPage,
+        mistakesCount: _mistakesCount,
+        riwayahId: _activeRiwayahId,
+      );
+      final firstSeg = pageData.isNotEmpty ? pageData.first : null;
+      await QuranHifzAnalyticsStore.instance.recordReviewOutcome(
+        cardType: 'page', pageNumber: widget.currentPage,
+        surah: firstSeg != null ? (firstSeg['surah'] as num).toInt() : 1,
+        ayah: firstSeg != null ? (firstSeg['start'] as num).toInt() : 1,
+        riwayahId: _activeRiwayahId, accuracyPct: pct, mistakesCount: _mistakesCount,
+      );
+    }
     if (!mounted) return;
     setState(() => _finished = true);
   }
@@ -330,9 +323,9 @@ class _SmartQuizSheetBodyState extends State<_SmartQuizSheetBody> {
                       ? q.fullAyahText
                       : '${q.promptSnippet}  ـــــــــــــ  ؟',
                   style: const TextStyle(
-                    fontSize: 19,
-                    height: 1.7,
-                    fontWeight: FontWeight.w700,
+                    fontFamily: 'UthmanicHafs',
+                    fontSize: 20,
+                    height: 1.8,
                   ),
                 ),
               ],
@@ -426,7 +419,7 @@ class _SmartQuizSheetBodyState extends State<_SmartQuizSheetBody> {
         ),
         child: Text(
           q.choices[i],
-          style: const TextStyle(fontSize: 15, height: 1.5, fontWeight: FontWeight.w600),
+          style: const TextStyle(fontFamily: 'UthmanicHafs', fontSize: 17, height: 1.65),
         ),
       ),
     );

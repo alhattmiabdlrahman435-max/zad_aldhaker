@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:qcf_quran_lite/qcf_quran_lite.dart' show totalPagesCount;
 import '../../../theme/app_colors.dart';
@@ -12,6 +13,7 @@ class MushafAutoScrollPill extends StatelessWidget {
   final MushafPaperTheme paper;
   final int currentPage;
   final int speedLevel; // 1 = slow, 2 = medium, 3 = fast
+  final ValueListenable<int>? remainingSeconds;
   final VoidCallback onCycleSpeed;
   final VoidCallback onStop;
 
@@ -20,14 +22,15 @@ class MushafAutoScrollPill extends StatelessWidget {
     required this.paper,
     required this.currentPage,
     required this.speedLevel,
+    this.remainingSeconds,
     required this.onCycleSpeed,
     required this.onStop,
   });
 
   int get _secondsPerPage => switch (speedLevel) {
-    1 => 75,
-    3 => 35,
-    _ => 52,
+    1 => 45,
+    3 => 12,
+    _ => 25,
   };
 
   String get _speedLabel => switch (speedLevel) {
@@ -62,14 +65,27 @@ class MushafAutoScrollPill extends StatelessWidget {
               color: AppColors.primary,
             ),
             const SizedBox(width: 5),
-            Text(
-              'التحرك التلقائي • ~${toArabicIndicDigits(remainingMinutes)} د متبقية',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: paper.inkColor,
+            if (remainingSeconds != null)
+              ValueListenableBuilder<int>(
+                valueListenable: remainingSeconds!,
+                builder: (_, sec, _) => Text(
+                  'تقليب تلقائي • ${toArabicIndicDigits(sec)} ث',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: paper.inkColor,
+                  ),
+                ),
+              )
+            else
+              Text(
+                'التحرك التلقائي • ~${toArabicIndicDigits(remainingMinutes)} د متبقية',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: paper.inkColor,
+                ),
               ),
-            ),
             const SizedBox(width: 6),
             InkWell(
               borderRadius: BorderRadius.circular(10),

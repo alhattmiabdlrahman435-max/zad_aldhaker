@@ -11,6 +11,14 @@ import 'package:zad_aldhaker/quran/models/quran_nahhas_page_models.dart';
 import 'package:zad_aldhaker/quran/screens/nahhas_mushaf_reader_screen.dart';
 import 'package:zad_aldhaker/quran/screens/nahhas_mushafs_library_screen.dart';
 import 'package:zad_aldhaker/quran/services/nahhas_audio_controller.dart';
+import 'package:zad_aldhaker/quran/services/nahhas_ayah_search_service.dart';
+import 'package:zad_aldhaker/quran/services/nahhas_bookmarks_store.dart';
+import 'package:zad_aldhaker/quran/services/nahhas_comparative_audio_player.dart';
+import 'package:zad_aldhaker/quran/services/nahhas_notes_store.dart';
+import 'package:zad_aldhaker/quran/services/nahhas_reader_prefs.dart';
+import 'package:zad_aldhaker/quran/services/nahhas_reading_stats_store.dart';
+import 'package:zad_aldhaker/quran/services/nahhas_scholarly_store.dart';
+import 'package:zad_aldhaker/quran/widgets/sheets/nahhas_ayah_sheet_boxes.dart';
 import 'package:zad_aldhaker/quran/services/nahhas_moshaf_layout_registry.dart';
 import 'package:zad_aldhaker/quran/services/nahhas_moshaf_pack_manager.dart';
 import 'package:zad_aldhaker/quran/services/nahhas_qiraat_decoder.dart';
@@ -263,6 +271,134 @@ void main() {
       expect(QaloonUsoolRuleSet.isMeemJam('حَكِيمٌ'), isFalse);
       expect(QaloonUsoolRuleSet.hasTanweenOrNoonSakin('هُدًى'), isTrue);
       expect(QaloonUsoolRuleSet.startsWithLamOrRa('لِّلْمُتَّقِينَ'), isTrue);
+    });
+
+    test('NahhasHifzLoopConfig builds exact ayah range queue and infinite badge', () {
+      const cfg = NahhasHifzLoopConfig(
+        startSurah: 1,
+        startAyah: 1,
+        endSurah: 1,
+        endAyah: 7,
+        ayahRepeatCount: 3,
+        rangeRepeatCount: 0,
+      );
+      expect(cfg.isValid, isTrue);
+      expect(cfg.isInfiniteRange, isTrue);
+      expect(
+        cfg.progressBadge(currentAyahRep: 2, currentRangeRep: 1),
+        'آية 2/3 • دورة 1/∞',
+      );
+      final q = cfg.buildRangeQueue(ayahRects);
+      expect(q.length, 7);
+      expect(q.first.ayah.surah, 1);
+      expect(q.last.ayah.ayahMadani, 7);
+    });
+
+    test('findNahhasAdjacentAyah steps smoothly across ayahs and surah boundary', () {
+      final prevFirst = findNahhasAdjacentAyah(rects: ayahRects, surah: 1, ayahKufi: 1, delta: -1);
+      expect(prevFirst, isNull);
+      final next = findNahhasAdjacentAyah(rects: ayahRects, surah: 1, ayahKufi: 7, delta: 1);
+      expect(next, isNotNull);
+      expect(next!.ayahObject.surah, 2);
+      expect(next.ayahObject.ayahKufi, 1);
+      final back = findNahhasAdjacentAyah(rects: ayahRects, surah: 2, ayahKufi: 1, delta: -1);
+      expect(back!.ayahObject.surah, 1);
+      expect(back.ayahObject.ayahKufi, 7);
+    });
+
+    test('NahhasComparativeAudioPlayer builds 20 rawis with Seven/Three/AyahOnly/Differing filters', () async {
+      await NahhasQiraatDecoder.instance.ensureLoaded();
+      final p = NahhasComparativeAudioPlayer();
+      addTearDown(p.dispose);
+      final all = p.buildItems(1, 4);
+      expect(all.length, 20);
+      expect(p.filterItems(all, NahhasComparativeFilter.seven).length, 14);
+      expect(p.filterItems(all, NahhasComparativeFilter.three).length, 6);
+      final ayahOnly = p.filterItems(all, NahhasComparativeFilter.ayahOnly);
+      expect(ayahOnly.isNotEmpty, isTrue);
+      expect(ayahOnly.every((e) => e.hasAyahByAyah), isTrue);
+      final diffs = p.filterItems(all, NahhasComparativeFilter.differing);
+      expect(diffs.any((e) => e.rawiIndex == 1), isTrue); // Qaloon differs on 1:4 مَٰلِكِ/مَلِكِ
+    });
+
+    test('NahhasBookmarksStore supports 5 colored categories, rename, and per-mushaf separation', () async {
+      final store = NahhasBookmarksStore.instance;
+      await store.ensureLoaded();
+      expect(store.categories.length, 5);
+      await store.setSeparatePerMushaf(true);
+      await store.setBookmark(const NahhasColoredBookmark(
+        surah: 1, ayahKufi: 2, ayahMadani: 2, pageNumber: 1,
+        categoryId: 'hifz', mushafId: 'qaloon', verseText: 'الْحَمْدُ لِلَّهِ', createdAtMs: 1,
+      ));
+      expect(store.colorMapForPage(1, 'qaloon').containsKey('1:2'), isTrue);
+      expect(store.colorMapForPage(1, 'warsh').containsKey('1:2'), isFalse);
+      await store.setSeparatePerMushaf(false);
+      expect(store.colorMapForPage(1, 'warsh').containsKey('1:2'), isTrue);
+      await store.renameCategory('hifz', 'حفظ يومي');
+      expect(store.categoryById('hifz').nameAr, 'حفظ يومي');
+      await store.removeBookmark(surah: 1, ayahKufi: 2, mushafId: 'qaloon');
+    });
+
+    test('NahhasNotesStore saves notes with custom tags, searches, and filters cleanly', () async {
+      final store = NahhasNotesStore.instance;
+      await store.ensureLoaded();
+      expect(store.tags.length, greaterThanOrEqualTo(3));
+      final custom = await store.addCustomTag('توجيه قرائي', 0xFF8B5CF6);
+      await store.saveNote(NahhasAyahNote(
+        id: 'test_1_4', surah: 1, ayahKufi: 4, ayahMadani: 4, pageNumber: 1,
+        text: 'ملاحظة حول ملك ومالك', tagIds: ['hifz', custom.id], updatedAtMs: 100,
+      ));
+      expect(store.filterNotes(query: 'مالك').length, 1);
+      expect(store.filterNotes(tagId: custom.id).length, 1);
+      await store.deleteNote('test_1_4');
+      await store.deleteTag(custom.id);
+    });
+
+    test('NahhasAyahSearchService searches diacritic-free text, surah:ayah, and Arabic-Indic', () {
+      final svc = NahhasAyahSearchService.instance;
+      final byNum = svc.search('2:255');
+      expect(byNum.length, 1);
+      expect(byNum.first.surah, 2);
+      expect(byNum.first.ayah, 255);
+      final byAr = svc.search('البقرة ٢٥٥');
+      expect(byAr.any((h) => h.surah == 2 && h.ayah == 255), isTrue);
+      final byTxt = svc.search('الحي القيوم');
+      expect(byTxt.any((h) => h.surah == 2 && h.ayah == 255), isTrue);
+    });
+
+    test('NahhasScholarlyStore loads Saady, Mokhtasar, Asbab al-Nozool, and Mutashabihat', () async {
+      final st = NahhasScholarlyStore.instance;
+      expect((await st.saadyForAyah(1, 1))?.isNotEmpty, isTrue);
+      expect((await st.mokhtasarForAyah(1, 1))?.isNotEmpty, isTrue);
+      expect((await st.asbabForAyah(1, 1))?.isNotEmpty, isTrue);
+      expect((await st.mutashabihatForAyah(2, 23)).isNotEmpty, isTrue);
+    });
+
+    test('NahhasReaderPrefs toggles clarityBoost, landscapeTwoPages, and keepScreenOn cleanly', () async {
+      final prefs = NahhasReaderPrefs.instance;
+      await prefs.ensureLoaded();
+      await prefs.setClarityBoost(true);
+      expect(prefs.clarityBoost, isTrue);
+      await prefs.setLandscapeTwoPages(false);
+      expect(prefs.landscapeTwoPages, isFalse);
+      await prefs.setKeepScreenOn(false);
+      expect(prefs.keepScreenOn, isFalse);
+      await prefs.setClarityBoost(false);
+      await prefs.setLandscapeTwoPages(true);
+      await prefs.setKeepScreenOn(true);
+    });
+
+    test('NahhasReadingStatsStore tracks unique pages, reading seconds, streak, and badges', () async {
+      final st = NahhasReadingStatsStore.instance;
+      await st.resetStats();
+      await st.recordPageVisit(1, addSeconds: 30);
+      await st.recordPageVisit(2, addSeconds: 45);
+      await st.recordPageVisit(1, addSeconds: 15);
+      expect(st.uniquePagesCount, 2);
+      expect(st.todaySeconds, 90);
+      expect(st.streakDays, greaterThanOrEqualTo(1));
+      expect(st.badges.first.unlocked, isTrue);
+      await st.resetStats();
     });
   });
 

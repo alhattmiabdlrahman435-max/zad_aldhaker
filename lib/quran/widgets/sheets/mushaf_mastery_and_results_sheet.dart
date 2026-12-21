@@ -226,6 +226,7 @@ Future<void> showQuranMasteryLogSheet({
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (ctx) => MushafMasteryDashboardBody(
+      hostContext: context,
       entries: entries,
       overview: overview,
       currentPage: currentPage,

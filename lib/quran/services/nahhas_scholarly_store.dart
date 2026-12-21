@@ -22,9 +22,21 @@ class NahhasScholarlyStore {
       'assets/quran/nahhas_scholarly/nahhas_moyasar.json.gz';
   static const String _wordsAsset =
       'assets/quran/nahhas_scholarly/nahhas_words_meaning.json.gz';
+  static const String _saadyAsset =
+      'assets/quran/nahhas_scholarly/nahhas_saady.json.gz';
+  static const String _mokhtasarAsset =
+      'assets/quran/nahhas_scholarly/nahhas_mokhtasar.json.gz';
+  static const String _asbabAsset =
+      'assets/quran/nahhas_scholarly/nahhas_asbab.json.gz';
+  static const String _mutashabihatAsset =
+      'assets/quran/nahhas_scholarly/nahhas_mutashabihat.json.gz';
 
   Map<String, String>? _e3rab;
   Map<String, String>? _moyasar;
+  Map<String, String>? _saady;
+  Map<String, String>? _mokhtasar;
+  Map<String, String>? _asbab;
+  Map<String, List<String>>? _mutashabihat;
   Map<String, List<NahhasWordMeaning>>? _words;
 
   Future<Map<String, dynamic>> _loadGzMap(String assetPath) async {
@@ -44,6 +56,38 @@ class NahhasScholarlyStore {
     _moyasar ??= (await _loadGzMap(_moyasarAsset))
         .map((k, v) => MapEntry(k, v.toString()));
     return _moyasar!['$surah:$ayahKufi'];
+  }
+
+  Future<String?> saadyForAyah(int surah, int ayahKufi) async {
+    _saady ??= (await _loadGzMap(_saadyAsset))
+        .map((k, v) => MapEntry(k, v.toString()));
+    return _saady!['$surah:$ayahKufi'];
+  }
+
+  Future<String?> mokhtasarForAyah(int surah, int ayahKufi) async {
+    _mokhtasar ??= (await _loadGzMap(_mokhtasarAsset))
+        .map((k, v) => MapEntry(k, v.toString()));
+    return _mokhtasar!['$surah:$ayahKufi'];
+  }
+
+  Future<String?> asbabForAyah(int surah, int ayahKufi) async {
+    _asbab ??= (await _loadGzMap(_asbabAsset))
+        .map((k, v) => MapEntry(k, v.toString()));
+    return _asbab!['$surah:$ayahKufi'];
+  }
+
+  Future<List<String>> mutashabihatForAyah(int surah, int ayahKufi) async {
+    if (_mutashabihat == null) {
+      final raw = await _loadGzMap(_mutashabihatAsset);
+      final map = <String, List<String>>{};
+      raw.forEach((k, v) {
+        if (v is List) {
+          map[k] = v.map((e) => e.toString()).toList(growable: false);
+        }
+      });
+      _mutashabihat = map;
+    }
+    return _mutashabihat!['$surah:$ayahKufi'] ?? const [];
   }
 
   Future<List<NahhasWordMeaning>> wordsMeaningForAyah(

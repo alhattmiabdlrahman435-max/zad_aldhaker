@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_device_compass/flutter_device_compass.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../ramadan/services/prayer_calculator.dart';
 import '../services/qibla_compass_service.dart';
 import '../theme/app_colors.dart';
@@ -35,12 +36,18 @@ class LiveQiblaCompassWidget extends StatefulWidget {
 class _LiveQiblaCompassWidgetState extends State<LiveQiblaCompassWidget> {
   QiblaSensorStatus _status = QiblaSensorStatus.checking;
   StreamSubscription<CompassEvent>? _subscription;
+  Timer? _firstReadingTimer;
+  bool _usedFallbackStream = false;
 
   double? _currentHeading;
   double? _unwrappedHeading;
   double? _smoothSin;
   double? _smoothCos;
   double? _accuracy;
+  double? _magFieldUt;
+  double _headingOffset = 0.0; // user calibration (deg), persisted
+  double? _rawHeading;
+  static const _offsetKey = 'qibla_heading_offset_v2';
   double _manualNorthHeading = 0.0;
   bool _manualPreviewActive = false;
   bool _wasAligned = false;
@@ -49,7 +56,67 @@ class _LiveQiblaCompassWidgetState extends State<LiveQiblaCompassWidget> {
   @override
   void initState() {
     super.initState();
+    _loadOffset();
     _initCompass();
+  }
+
+  Future<void> _loadOffset() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final v = p.getDouble(_offsetKey);
+      if (v != null && mounted) setState(() => _headingOffset = v);
+    } catch (_) {}
+  }
+
+  Future<void> _saveOffset(double v) async {
+    setState(() => _headingOffset = v);
+    try {
+      final p = await SharedPreferences.getInstance();
+      if (v == 0.0) {
+        await p.remove(_offsetKey);
+      } else {
+        await p.setDouble(_offsetKey, v);
+      }
+    } catch (_) {}
+  }
+
+  /// User faces the true Qibla now: offset makes the live heading equal the bearing.
+  Future<void> _calibrateFacingQibla() async {
+    final raw = _rawHeading;
+    if (raw == null) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('تأكيد ضبط البوصلة'),
+          content: const Text(
+            'هذا الزر يعتبر الاتجاه الذي يواجهه الهاتف الآن هو القبلة تماماً.\n\n'
+            'اضغط «نعم» فقط إذا كنت واقفاً نحو قبلة معروفة يقيناً (مثل محراب مسجد). '
+            'إن ضغطته وأنت متجه لجهة أخرى فستنحرف البوصلة بنفس مقدار الخطأ، ويمكنك التراجع بـ «إلغاء الضبط».',
+            style: TextStyle(height: 1.5),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('إلغاء'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('نعم، أواجه القبلة'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final bearing = PrayerCalculator.calculateQiblaBearing(
+      widget.latitude,
+      widget.longitude,
+    );
+    _saveOffset(QiblaCompassService.shortestAngleDelta(bearing, raw));
+    _smoothSin = null;
+    _smoothCos = null;
   }
 
   @override
@@ -65,13 +132,16 @@ class _LiveQiblaCompassWidgetState extends State<LiveQiblaCompassWidget> {
 
   @override
   void dispose() {
+    _firstReadingTimer?.cancel();
     _subscription?.cancel();
     super.dispose();
   }
 
-  Future<void> _initCompass() async {
+  Future<void> _initCompass({bool useFallbackStream = false}) async {
+    _firstReadingTimer?.cancel();
     await _subscription?.cancel();
     _subscription = null;
+    _usedFallbackStream = useFallbackStream;
     if (mounted) {
       setState(() {
         _status = QiblaSensorStatus.checking;
@@ -98,6 +168,7 @@ class _LiveQiblaCompassWidgetState extends State<LiveQiblaCompassWidget> {
           options: CompassUpdateOptions.balanced,
           latitude: widget.latitude,
           longitude: widget.longitude,
+          preferPluginFallback: useFallbackStream,
         );
     if (stream == null) {
       setState(() => _status = QiblaSensorStatus.unavailable);
@@ -106,6 +177,13 @@ class _LiveQiblaCompassWidgetState extends State<LiveQiblaCompassWidget> {
 
     setState(() => _status = QiblaSensorStatus.active);
 
+    if (widget.compassStreamOverride == null && !useFallbackStream) {
+      _firstReadingTimer = Timer(const Duration(seconds: 3), () {
+        if (!mounted || _currentHeading != null || _usedFallbackStream) return;
+        _initCompass(useFallbackStream: true);
+      });
+    }
+
     _subscription = stream.listen(
       (event) {
         if (!mounted) return;
@@ -113,7 +191,10 @@ class _LiveQiblaCompassWidgetState extends State<LiveQiblaCompassWidget> {
         if (heading == null || !heading.isFinite) {
           return;
         }
-        final rawNormalized = ((heading % 360.0) + 360.0) % 360.0;
+        _firstReadingTimer?.cancel();
+        _rawHeading = ((heading % 360.0) + 360.0) % 360.0;
+        final rawNormalized =
+            ((heading + _headingOffset) % 360.0 + 360.0) % 360.0;
         final double effectiveHeading;
         if (widget.compassStreamOverride != null) {
           // Keep deterministic instantaneous readings when driven by unit-test streams.
@@ -163,10 +244,21 @@ class _LiveQiblaCompassWidgetState extends State<LiveQiblaCompassWidget> {
           _currentHeading = effectiveHeading;
           _unwrappedHeading = nextUnwrapped;
           _accuracy = event.accuracy;
+          final rawField = event.headingForCameraMode;
+          _magFieldUt = (widget.compassStreamOverride == null &&
+                  rawField != null &&
+                  rawField > 0 &&
+                  rawField < 1000)
+              ? rawField
+              : null;
         });
       },
       onError: (_) {
         if (!mounted) return;
+        if (widget.compassStreamOverride == null && !_usedFallbackStream) {
+          _initCompass(useFallbackStream: true);
+          return;
+        }
         setState(() => _status = QiblaSensorStatus.unavailable);
       },
     );
@@ -200,8 +292,10 @@ class _LiveQiblaCompassWidgetState extends State<LiveQiblaCompassWidget> {
           )
         : null;
     final bool isAligned = delta != null && delta.abs() <= 3.5;
-    final bool needsCalibration =
-        hasLiveReading && (_accuracy == null || _accuracy! < 0 || _accuracy! > 30);
+    final bool hasMagneticInterference =
+        hasLiveReading && (_accuracy != null && _accuracy! >= 50);
+    final bool needsCalibration = hasLiveReading &&
+        (_accuracy == null || _accuracy! < 0 || _accuracy! > 30);
 
     // Dial rotation: rotate the dial by -heading so True North tracks physical North
     // and the Kaaba pointer lines up at 12 o'clock when facing Makkah.
@@ -313,7 +407,8 @@ class _LiveQiblaCompassWidgetState extends State<LiveQiblaCompassWidget> {
                             ? (delta > 0
                                 ? 'أدر الهاتف لليمين بـ ${delta.abs().round()}° نحو القبلة'
                                 : 'أدر الهاتف لليسار بـ ${delta.abs().round()}° نحو القبلة')
-                            : _status == QiblaSensorStatus.checking
+                            : (_status == QiblaSensorStatus.checking ||
+                                    _status == QiblaSensorStatus.active)
                                 ? 'جارٍ تهيئة مستشعر البوصلة...'
                                 : 'مستشعر البوصلة غير متوفر — وجّه أعلى الهاتف نحو الشمال الجغرافي',
                     textAlign: TextAlign.center,
@@ -492,6 +587,52 @@ class _LiveQiblaCompassWidgetState extends State<LiveQiblaCompassWidget> {
             ),
           ),
 
+          if (hasLiveReading) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _calibrateFacingQibla,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: primary,
+                      side: BorderSide(color: goldAccent.withValues(alpha: 0.6)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                    ),
+                    icon: const Icon(CupertinoIcons.scope, size: 16),
+                    label: const Text(
+                      'أواجه القبلة الآن — اضبط',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+                if (_headingOffset != 0.0) ...[
+                  const SizedBox(width: 8),
+                  TextButton(
+                    onPressed: () => _saveOffset(0.0),
+                    child: Text(
+                      'إلغاء الضبط (${_headingOffset.round()}°)',
+                      style: const TextStyle(fontSize: 11.5),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'إن كانت البوصلة منحرفة بسبب التشويش المغناطيسي: وجّه الهاتف نحو القبلة المعروفة (محراب مسجد مثلاً) ثم اضغط «اضبط».',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 10.5,
+                height: 1.4,
+                color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+              ),
+            ),
+          ],
+
           if (_status == QiblaSensorStatus.unavailable) ...[
             const SizedBox(height: 10),
             Container(
@@ -584,27 +725,42 @@ class _LiveQiblaCompassWidgetState extends State<LiveQiblaCompassWidget> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: AppColors.heritageBrown.withValues(alpha: 0.11),
+                color: (hasMagneticInterference
+                        ? AppColors.destructive
+                        : AppColors.heritageBrown)
+                    .withValues(alpha: 0.11),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: AppColors.heritageBrown.withValues(alpha: 0.35),
-                  width: 0.7,
+                  color: (hasMagneticInterference
+                          ? AppColors.destructive
+                          : AppColors.heritageBrown)
+                      .withValues(alpha: 0.45),
+                  width: 0.9,
                 ),
               ),
               child: Row(
                 children: [
-                  const Icon(
-                    CupertinoIcons.arrow_2_circlepath,
+                  Icon(
+                    hasMagneticInterference
+                        ? CupertinoIcons.exclamationmark_triangle_fill
+                        : CupertinoIcons.arrow_2_circlepath,
                     size: 16,
-                    color: AppColors.heritageBrown,
+                    color: hasMagneticInterference
+                        ? AppColors.destructive
+                        : AppColors.heritageBrown,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'لرفع دقة البوصلة، حرّك الهاتف في الهواء على شكل رقم 8 وابتعد عن الأجسام المعدنية.',
+                      hasMagneticInterference
+                          ? 'تشويش مغناطيسي قوي${_magFieldUt != null ? ' (${_magFieldUt!.round()} µT)' : ''} — أبعد الهاتف عن اللابتوب أو المعادن أو الغطاء المغناطيسي ثم حرّكه على شكل رقم 8 للمعايرة.'
+                          : 'دقة البوصلة منخفضة — حرّك الهاتف في الهواء على شكل رقم 8 بعيداً عن المعادن والأجهزة الإلكترونية.',
                       style: TextStyle(
                         fontSize: 11.5,
                         height: 1.4,
+                        fontWeight: hasMagneticInterference
+                            ? FontWeight.w700
+                            : FontWeight.normal,
                         color: isDark
                             ? AppColors.darkTextPrimary
                             : AppColors.textPrimary,
@@ -644,7 +800,8 @@ class _StatusChip extends StatelessWidget {
     } else if (hasLiveReading) {
       color = AppColors.primary;
       text = 'بوصلة حية';
-    } else if (status == QiblaSensorStatus.checking) {
+    } else if (status == QiblaSensorStatus.checking ||
+        status == QiblaSensorStatus.active) {
       color = goldAccent;
       text = 'جارٍ الفحص';
     } else {

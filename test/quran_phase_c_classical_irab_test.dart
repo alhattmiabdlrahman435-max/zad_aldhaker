@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:zad_aldhaker/quran/models/quran_tafsir_catalog.dart';
 import 'package:zad_aldhaker/quran/models/quran_tafsir_pack_models.dart';
 import 'package:zad_aldhaker/quran/services/quran_linguistic_store.dart';
 import 'package:zad_aldhaker/quran/services/quran_syntax_tree_store.dart';

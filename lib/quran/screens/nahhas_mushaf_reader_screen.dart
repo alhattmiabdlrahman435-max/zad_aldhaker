@@ -8,7 +8,10 @@ import '../models/quran_digital_qiraat_models.dart';
 import '../models/quran_nahhas_mushaf_models.dart';
 import '../models/quran_nahhas_page_models.dart';
 import '../services/nahhas_audio_controller.dart';
+import '../services/nahhas_bookmarks_store.dart';
 import '../services/nahhas_moshaf_layout_registry.dart';
+import '../services/nahhas_reader_prefs.dart';
+import '../services/nahhas_reading_stats_store.dart';
 import '../services/nahhas_moshaf_pack_manager.dart';
 import '../services/nahhas_qiraat_decoder.dart';
 import '../services/quran_nahhas_mushaf_store.dart';
@@ -18,6 +21,8 @@ import '../widgets/reader/nahhas_reader_controls.dart';
 import '../widgets/sanaa_mushaf_chrome.dart';
 import '../widgets/sheets/nahhas_audio_sheet.dart';
 import '../widgets/sheets/nahhas_ayah_action_sheet.dart';
+import '../widgets/sheets/nahhas_ayah_search_sheet.dart';
+import '../widgets/sheets/nahhas_bookmarks_sheet.dart';
 import '../widgets/sheets/nahhas_margin_note_sheet.dart';
 import '../widgets/sheets/nahhas_pack_manager_sheet.dart';
 import '../widgets/sheets/nahhas_page_navigation_sheet.dart';
@@ -77,6 +82,10 @@ class _NahhasMushafReaderScreenState extends State<NahhasMushafReaderScreen> {
     super.initState();
     NahhasAudioController.instance.addListener(_onAudioChanged);
     NahhasAudioController.instance.onPageTurnRequested = _onAudioPageTurn;
+    unawaited(NahhasBookmarksStore.instance.ensureLoaded());
+    unawaited(NahhasReaderPrefs.instance.ensureLoaded().then((_) {
+      NahhasReaderPrefs.instance.applyWakeLock(NahhasReaderPrefs.instance.keepScreenOn);
+    }));
     _initForEntry(_entry, initialPageOverride: widget.initialPage);
   }
 
@@ -132,13 +141,16 @@ class _NahhasMushafReaderScreenState extends State<NahhasMushafReaderScreen> {
       final packUrl = (customUrl != null && customUrl.isNotEmpty)
           ? customUrl
           : entry.illustratedPackUrl;
-      final storageKey =
-          NahhasMoshafPackManager.storageKeyFor(entry.id, packUrl);
+      final storageKey = NahhasMoshafPackManager.storageKeyFor(
+        entry.id,
+        packUrl,
+      );
       unawaited(
         QuranNahhasMushafStore.instance.isIllustratedPackDownloaded(storageKey),
       );
-      final layout =
-          NahhasMoshafLayoutRegistry.instance.layoutForPackUrl(packUrl);
+      final layout = NahhasMoshafLayoutRegistry.instance.layoutForPackUrl(
+        packUrl,
+      );
       final notesMap = {for (final n in data.notes) n.id: n};
 
       if (!mounted) return;
@@ -167,10 +179,10 @@ class _NahhasMushafReaderScreenState extends State<NahhasMushafReaderScreen> {
   @override
   void dispose() {
     NahhasAudioController.instance.removeListener(_onAudioChanged);
-    if (NahhasAudioController.instance.onPageTurnRequested ==
-        _onAudioPageTurn) {
+    if (NahhasAudioController.instance.onPageTurnRequested == _onAudioPageTurn) {
       NahhasAudioController.instance.onPageTurnRequested = null;
     }
+    unawaited(NahhasReaderPrefs.instance.applyWakeLock(false));
     _pageCtrl?.dispose();
     super.dispose();
   }
@@ -192,19 +204,12 @@ class _NahhasMushafReaderScreenState extends State<NahhasMushafReaderScreen> {
   Future<void> _openNavigationSheet() async {
     final data = _digitalData;
     if (data == null) return;
-    final target = await showNahhasPageNavigationSheet(
-      context: context,
-      digitalData: data,
-      currentPage: _currentPage,
-    );
+    final target = await showNahhasPageNavigationSheet(context: context, digitalData: data, currentPage: _currentPage);
     if (target != null && mounted) _jumpToPage(target);
   }
 
   Future<void> _openQuickMushafSwitcher() async {
-    final picked = await showNahhasQuickSwitcherSheet(
-      context: context,
-      currentMushafId: _entry.id,
-    );
+    final picked = await showNahhasQuickSwitcherSheet(context: context, currentMushafId: _entry.id);
     if (picked != null && picked.id != _entry.id && mounted) {
       unawaited(NahhasAudioController.instance.stop());
       await _initForEntry(picked, initialPageOverride: _currentPage);
@@ -219,7 +224,7 @@ class _NahhasMushafReaderScreenState extends State<NahhasMushafReaderScreen> {
   }) {
     final notes =
         _mushafData?.notesForAyah(surah, ayahMadani, includeUnreviewed: true) ??
-            const [];
+        const [];
     showNahhasAyahActionSheet(
       context: context,
       surah: surah,
@@ -227,8 +232,11 @@ class _NahhasMushafReaderScreenState extends State<NahhasMushafReaderScreen> {
       ayahMadani: ayahMadani,
       pdfPage: _currentPage,
       nahhasMarginNotes: notes,
+      marginsResolver: (s, aM) =>
+          _mushafData?.notesForAyah(s, aM, includeUnreviewed: true) ?? const [],
       ayahRects: _ayahRects,
       ayahObject: ayahObject,
+      mushafId: _entry.id,
       mushafTitle: _entry.title,
       rawiLabel: _entry.rawi,
       rawiIndices: _entry.rawiIndices,
@@ -246,8 +254,16 @@ class _NahhasMushafReaderScreenState extends State<NahhasMushafReaderScreen> {
   }
 
   void _openMarginSheet(NahhasMarginNote n) {
-    final sName = n.surah != null ? (_digitalData?.surahByNumber(n.surah!)?.name ?? '') : '';
-    showNahhasMarginNoteSheet(context: context, note: n, surahName: sName, fontFamily: 'UthmanicHafs', mushafTitle: _entry.title);
+    final sName = n.surah != null
+        ? (_digitalData?.surahByNumber(n.surah!)?.name ?? '')
+        : '';
+    showNahhasMarginNoteSheet(
+      context: context,
+      note: n,
+      surahName: sName,
+      fontFamily: 'UthmanicHafs',
+      mushafTitle: _entry.title,
+    );
   }
 
   void _openPageMarginsSheet() {
@@ -255,21 +271,38 @@ class _NahhasMushafReaderScreenState extends State<NahhasMushafReaderScreen> {
     if (data == null) return;
     final pg = data.pageByNumber(_currentPage);
     final ids = <String>[
-      for (final blk in pg.blocks) for (final a in blk.ayahs) ...a.noteIds,
+      for (final blk in pg.blocks)
+        for (final a in blk.ayahs) ...a.noteIds,
       ...pg.footnoteIds,
     ];
-    final pageNotes = ids.map((id) => _notesById[id]).whereType<NahhasMarginNote>().toList(growable: false);
-    showNahhasPageMarginsListSheet(context: context, pdfPage: pg.page, pageNotes: pageNotes, onSelectNote: _openMarginSheet, mushafTitle: _entry.title);
+    final pageNotes = ids
+        .map((id) => _notesById[id])
+        .whereType<NahhasMarginNote>()
+        .toList(growable: false);
+    showNahhasPageMarginsListSheet(
+      context: context,
+      pdfPage: pg.page,
+      pageNotes: pageNotes,
+      onSelectNote: _openMarginSheet,
+      mushafTitle: _entry.title,
+    );
   }
 
   Future<void> _openPackManager() async {
     await showNahhasPackManagerSheet(context: context, entry: _entry);
-    final customUrl = await NahhasMoshafPackManager.instance.loadCustomPackUrl(_entry.id);
-    final nextUrl = (customUrl != null && customUrl.isNotEmpty) ? customUrl : _entry.illustratedPackUrl;
+    final customUrl = await NahhasMoshafPackManager.instance.loadCustomPackUrl(
+      _entry.id,
+    );
+    final nextUrl = (customUrl != null && customUrl.isNotEmpty)
+        ? customUrl
+        : _entry.illustratedPackUrl;
     final nextKey = NahhasMoshafPackManager.storageKeyFor(_entry.id, nextUrl);
     await QuranNahhasMushafStore.instance.isIllustratedPackDownloaded(nextKey);
     if (!mounted) return;
-    setState(() { _effectivePackUrl = nextUrl; _storageKey = nextKey; });
+    setState(() {
+      _effectivePackUrl = nextUrl;
+      _storageKey = nextKey;
+    });
   }
 
   void _openAudioSheet() {
@@ -289,16 +322,17 @@ class _NahhasMushafReaderScreenState extends State<NahhasMushafReaderScreen> {
   }
 
   void _openSettingsSheet(bool isDark) => showNahhasReaderSettingsSheet(
-        context: context,
-        isDark: isDark,
-        isIllustratedMode: true,
-        onIllustratedModeChanged: (_) {},
-        onDarkChanged: (v) => setState(() => _darkOverride = v),
-        showAutoZoom: true,
-        autoZoomActive: _autoZoomBody,
-        onAutoZoomChanged: (v) => setState(() => _autoZoomBody = v),
-        onOpenPackManager: _openPackManager,
-      );
+    context: context, isDark: isDark, isIllustratedMode: true,
+    onIllustratedModeChanged: (_) {},
+    onDarkChanged: (v) => setState(() => _darkOverride = v),
+    showAutoZoom: true, autoZoomActive: _autoZoomBody,
+    onAutoZoomChanged: (v) => setState(() => _autoZoomBody = v),
+    onOpenPackManager: _openPackManager, onJumpToPage: _jumpToPage,
+    entry: _entry, currentPage: _currentPage,
+    onOpenBookmarks: () => showNahhasBookmarksSheet(
+      context: context, mushafId: _entry.id, mushafTitle: _entry.title, onJumpToPage: _jumpToPage,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -306,10 +340,12 @@ class _NahhasMushafReaderScreenState extends State<NahhasMushafReaderScreen> {
         _darkOverride ?? (Theme.of(context).brightness == Brightness.dark);
     final bg = isDark ? const Color(0xFF0F1318) : const Color(0xFFF3F4F6);
     final barBg = isDark ? const Color(0xFF162235) : const Color(0xFFFDFBF5);
-    final textColor =
-        isDark ? const Color(0xFFF1F5F9) : const Color(0xFF1B1F1D);
-    final mutedColor =
-        isDark ? const Color(0xFF9AA5B1) : AppColors.textSecondary;
+    final textColor = isDark
+        ? const Color(0xFFF1F5F9)
+        : const Color(0xFF1B1F1D);
+    final mutedColor = isDark
+        ? const Color(0xFF9AA5B1)
+        : AppColors.textSecondary;
 
     final data = _digitalData;
     final rects = _ayahRects;
@@ -329,52 +365,16 @@ class _NahhasMushafReaderScreenState extends State<NahhasMushafReaderScreen> {
           iconTheme: IconThemeData(color: textColor),
           elevation: 0,
           centerTitle: true,
-          title: InkWell(
-            key: const Key('nahhas_nav_pill'),
+          title: NahhasReaderTitlePill(
+            title: _entry.title,
+            subtitle: page != null
+                ? '$surahLabel • ص ${toArabicIndicDigits(page.page)}'
+                : null,
+            isDark: isDark,
+            bg: bg,
+            textColor: textColor,
+            mutedColor: mutedColor,
             onTap: _openQuickMushafSwitcher,
-            borderRadius: BorderRadius.circular(14),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: isDark ? Colors.white10 : bg,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.25),
-                ),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          _entry.title,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w800,
-                            color: textColor,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 3),
-                      Icon(
-                        CupertinoIcons.chevron_down,
-                        size: 12,
-                        color: isDark ? Colors.white70 : AppColors.primary,
-                      ),
-                    ],
-                  ),
-                  if (page != null)
-                    Text(
-                      '$surahLabel • ص ${toArabicIndicDigits(page.page)}',
-                      style: TextStyle(fontSize: 10, color: mutedColor),
-                    ),
-                ],
-              ),
-            ),
           ),
           actions: [
             IconButton(
@@ -413,77 +413,77 @@ class _NahhasMushafReaderScreenState extends State<NahhasMushafReaderScreen> {
                   child: Text(_error!, textAlign: TextAlign.center),
                 ),
               )
-            : data == null || rects == null || mData == null || _pageCtrl == null
-                ? const Center(child: CupertinoActivityIndicator())
-                : PageView.builder(
-                    key: const Key('nahhas_dual_pageview'),
-                    controller: _pageCtrl,
-                    physics: const BouncingScrollPhysics(),
-                    itemCount: data.totalPages,
-                    onPageChanged: (i) {
-                      final next = i + 1;
-                      final audio = NahhasAudioController.instance;
-                      setState(() {
-                        _currentPage = next;
-                        _selectedAyah =
-                            audio.activePage == next ? audio.activeAyah : null;
-                      });
-                      QuranNahhasMushafStore.instance
-                          .saveLastDigitalPage(_entry.id, next);
-                    },
-                    itemBuilder: (_, i) {
-                      final pgNum = i + 1;
-                      return NahhasOriginalPageView(
-                        mushafId: _storageKey,
-                        packUrl: _effectivePackUrl,
-                        pageNumber: pgNum,
-                        layout: _layout,
-                        fontFamily: 'UthmanicHafs',
-                        digitalPage: data.pages[i],
-                        notesById: _notesById,
-                        ayahRectsData: rects,
-                        isDark: isDark,
-                        autoZoomBody: _autoZoomBody,
-                        selectedAyah: _selectedAyah,
-                        localImageFile: QuranNahhasMushafStore.instance
-                            .localIllustratedPageFileSync(_storageKey, pgNum),
-                        onSelectAyah: _handleSelectIllustratedAyah,
-                        onTapMarginNote: _openMarginSheet,
-                        onToggleAutoZoom: () => setState(() => _autoZoomBody = !_autoZoomBody),
-                        onRequestDownloadPack: _openPackManager,
-                        imageProviderOverride: widget.imageProviderOverride,
-                      );
-                    },
-                  ),
+            : data == null ||
+                  rects == null ||
+                  mData == null ||
+                  _pageCtrl == null
+            ? const Center(child: CupertinoActivityIndicator())
+            : PageView.builder(
+                key: const Key('nahhas_dual_pageview'),
+                controller: _pageCtrl,
+                physics: const BouncingScrollPhysics(),
+                itemCount: data.totalPages,
+                onPageChanged: (i) {
+                  final next = i + 1;
+                  final audio = NahhasAudioController.instance;
+                  setState(() {
+                    _currentPage = next;
+                    _selectedAyah = audio.activePage == next
+                        ? audio.activeAyah
+                        : null;
+                  });
+                  QuranNahhasMushafStore.instance.saveLastDigitalPage(_entry.id, next);
+                  unawaited(NahhasReadingStatsStore.instance.recordPageVisit(next));
+                },
+                itemBuilder: (_, i) {
+                  Widget buildSingle(int idx) {
+                    final pNum = idx + 1;
+                    return NahhasOriginalPageView(
+                      mushafId: _storageKey, packUrl: _effectivePackUrl,
+                      pageNumber: pNum, layout: _layout, fontFamily: 'UthmanicHafs',
+                      digitalPage: data.pages[idx], notesById: _notesById,
+                      ayahRectsData: rects, isDark: isDark, autoZoomBody: _autoZoomBody,
+                      selectedAyah: _selectedAyah,
+                      localImageFile: QuranNahhasMushafStore.instance.localIllustratedPageFileSync(_storageKey, pNum),
+                      onSelectAyah: _handleSelectIllustratedAyah,
+                      onTapMarginNote: _openMarginSheet,
+                      onToggleAutoZoom: () => setState(() => _autoZoomBody = !_autoZoomBody),
+                      onRequestDownloadPack: _openPackManager,
+                      imageProviderOverride: widget.imageProviderOverride,
+                    );
+                  }
+                  final isLand = MediaQuery.of(context).orientation == Orientation.landscape;
+                  if (isLand && NahhasReaderPrefs.instance.landscapeTwoPages && i + 1 < data.totalPages) {
+                    return Row(children: [Expanded(child: buildSingle(i)), const VerticalDivider(width: 1), Expanded(child: buildSingle(i + 1))]);
+                  }
+                  return buildSingle(i);
+                },
+              ),
         bottomNavigationBar: data == null || page == null
             ? null
             : Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   NahhasAudioMiniBar(
-                    barBg: barBg,
-                    textColor: textColor,
-                    mutedColor: mutedColor,
+                    barBg: barBg, textColor: textColor, mutedColor: mutedColor,
                     onOpenAudioSheet: _openAudioSheet,
                   ),
                   NahhasReaderBottomBar(
-                    currentPage: page.page,
-                    totalPages: data.totalPages,
-                    jozz: page.jozz,
-                    isIllustratedMode: true,
-                    showAutoZoom: true,
-                    autoZoomActive: _autoZoomBody,
-                    onToggleAutoZoom: () =>
-                        setState(() => _autoZoomBody = !_autoZoomBody),
+                    currentPage: page.page, totalPages: data.totalPages, jozz: page.jozz,
+                    isIllustratedMode: true, showAutoZoom: true, autoZoomActive: _autoZoomBody,
+                    onToggleAutoZoom: () => setState(() => _autoZoomBody = !_autoZoomBody),
                     onOpenPackManager: _openPackManager,
-                    barBg: barBg,
-                    textColor: textColor,
-                    mutedColor: mutedColor,
-                    onPrevPage:
-                        page.page > 1 ? () => _jumpToPage(page.page - 1) : null,
-                    onNextPage: page.page < data.totalPages
-                        ? () => _jumpToPage(page.page + 1)
-                        : null,
+                    onOpenSearch: () => showNahhasAyahSearchSheet(
+                      context: context,
+                      onSelectHit: (pg, s, a) {
+                        _jumpToPage(pg);
+                        final match = _ayahRects?.ayahsOnPage(pg).where((o) => o.surah == s && o.ayahKufi == a);
+                        if (match != null && match.isNotEmpty) setState(() => _selectedAyah = match.first);
+                      },
+                    ),
+                    barBg: barBg, textColor: textColor, mutedColor: mutedColor,
+                    onPrevPage: page.page > 1 ? () => _jumpToPage(page.page - 1) : null,
+                    onNextPage: page.page < data.totalPages ? () => _jumpToPage(page.page + 1) : null,
                     onOpenNav: _openNavigationSheet,
                   ),
                 ],

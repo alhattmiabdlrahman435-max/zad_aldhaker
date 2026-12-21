@@ -27,6 +27,7 @@ class MainActivity : FlutterActivity() {
         private const val EVENT_CHANNEL = "com.zadaldhaker.app/compass"
         private const val ADHAN_CHANNEL = "com.zadaldhaker.app/adhan"
         private const val SYSTEM_CHANNEL = "com.zadaldhaker.app/system"
+        private const val NAHHAS_MEDIA_CHANNEL = "com.zadaldhaker.app/nahhas_media"
     }
 
     private var adhanChannel: MethodChannel? = null
@@ -67,6 +68,17 @@ class MainActivity : FlutterActivity() {
                         } else {
                             result.success(false)
                         }
+                    }
+                    "setKeepScreenOn" -> {
+                        val enable = call.argument<Boolean>("enable") ?: false
+                        runOnUiThread {
+                            if (enable) {
+                                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                            } else {
+                                window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                            }
+                        }
+                        result.success(true)
                     }
                     else -> result.notImplemented()
                 }
@@ -183,6 +195,44 @@ class MainActivity : FlutterActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             QuranSpeechBridge.EVENT_CHANNEL,
         ).setStreamHandler(speechBridge)
+
+        val nahhasMediaChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            NAHHAS_MEDIA_CHANNEL,
+        )
+        NahhasMediaService.commandListener = { cmd ->
+            nahhasMediaChannel.invokeMethod("onMediaCommand", mapOf("command" to cmd))
+        }
+        nahhasMediaChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "updateSession" -> {
+                    val intent = Intent(applicationContext, NahhasMediaService::class.java).apply {
+                        action = NahhasMediaService.ACTION_UPDATE
+                        putExtra(NahhasMediaService.EXTRA_TITLE, call.argument<String>("title") ?: "")
+                        putExtra(NahhasMediaService.EXTRA_SUBTITLE, call.argument<String>("subtitle") ?: "")
+                        putExtra(NahhasMediaService.EXTRA_PLAYING, call.argument<Boolean>("playing") ?: false)
+                        putExtra(NahhasMediaService.EXTRA_CAN_SKIP, call.argument<Boolean>("canSkip") ?: true)
+                    }
+                    try {
+                        ContextCompat.startForegroundService(applicationContext, intent)
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
+                }
+                "stopSession" -> {
+                    val stopIntent = Intent(applicationContext, NahhasMediaService::class.java).apply {
+                        action = NahhasMediaService.ACTION_STOP
+                    }
+                    try {
+                        applicationContext.startService(stopIntent)
+                    } catch (_: Exception) {
+                    }
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
     }
 
     override fun onRequestPermissionsResult(
@@ -234,7 +284,12 @@ private class PrecisionCompassBridge(private val context: Context) :
 
     private var eventSink: EventChannel.EventSink? = null
     private var lastAccuracyStatus: Int = SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM
+    private var lastMagAccuracyStatus: Int = SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM
+    private var lastMagFieldUt: Double = 0.0
+    private var hasMagFieldSample: Boolean = false
     private var nextEmitMs: Long = 0L
+    private var isUprightMode: Boolean = false
+    private var sensorsInitialized: Boolean = false
 
     private var declinationDeg: Double = 0.0
     private val accelFiltered = FloatArray(3)
@@ -243,20 +298,20 @@ private class PrecisionCompassBridge(private val context: Context) :
     private var hasMag = false
 
     private fun ensureSensorsInitialized() {
-        if (sensorManager != null) return
+        if (sensorsInitialized) return
         sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-        display = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            context.display
-        } else {
-            @Suppress("DEPRECATION")
+        display = try {
             (context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager)
                 ?.getDisplay(Display.DEFAULT_DISPLAY)
+        } catch (_: Exception) {
+            null
         }
         rotationVectorSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
         geomagneticRotationSensor =
             sensorManager?.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR)
         accelerometerSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         magneticSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
+        sensorsInitialized = true
     }
 
     fun hasSensors(): Boolean {
@@ -277,24 +332,33 @@ private class PrecisionCompassBridge(private val context: Context) :
         val lat = (args?.get("lat") as? Number)?.toDouble()
         val lng = (args?.get("lng") as? Number)?.toDouble()
         declinationDeg = if (lat != null && lng != null) {
-            GeomagneticField(
-                lat.toFloat(),
-                lng.toFloat(),
-                0f,
-                System.currentTimeMillis(),
-            ).declination.toDouble()
+            try {
+                GeomagneticField(
+                    lat.toFloat(),
+                    lng.toFloat(),
+                    0f,
+                    System.currentTimeMillis(),
+                ).declination.toDouble()
+            } catch (_: Exception) {
+                0.0
+            }
         } else {
             0.0
         }
 
         val sm = sensorManager ?: return
         val delayUs = SensorManager.SENSOR_DELAY_UI
+        hasMagFieldSample = false
+        lastMagFieldUt = 0.0
         when {
             rotationVectorSensor != null -> {
                 sm.registerListener(this, rotationVectorSensor, delayUs)
+                // Also monitor raw magnetometer for real calibration accuracy & interference (µT).
+                magneticSensor?.let { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL) }
             }
             geomagneticRotationSensor != null -> {
                 sm.registerListener(this, geomagneticRotationSensor, delayUs)
+                magneticSensor?.let { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL) }
             }
             accelerometerSensor != null && magneticSensor != null -> {
                 sm.registerListener(this, accelerometerSensor, delayUs)
@@ -310,8 +374,10 @@ private class PrecisionCompassBridge(private val context: Context) :
     }
 
     override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {
-        if (sensor.type == Sensor.TYPE_MAGNETIC_FIELD ||
-            sensor.type == Sensor.TYPE_ROTATION_VECTOR ||
+        if (sensor.type == Sensor.TYPE_MAGNETIC_FIELD) {
+            lastMagAccuracyStatus = accuracy
+            lastAccuracyStatus = accuracy
+        } else if (sensor.type == Sensor.TYPE_ROTATION_VECTOR ||
             sensor.type == Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR
         ) {
             lastAccuracyStatus = accuracy
@@ -353,65 +419,97 @@ private class PrecisionCompassBridge(private val context: Context) :
                 }
             }
             Sensor.TYPE_MAGNETIC_FIELD -> {
-                val alpha = 0.20f
-                for (i in 0..2) {
-                    magFiltered[i] = if (!hasMag) event.values[i]
-                    else magFiltered[i] + alpha * (event.values[i] - magFiltered[i])
+                val mx = event.values[0].toDouble()
+                val my = event.values[1].toDouble()
+                val mz = event.values[2].toDouble()
+                if (mx.isFinite() && my.isFinite() && mz.isFinite()) {
+                    lastMagFieldUt = kotlin.math.sqrt(mx * mx + my * my + mz * mz)
+                    hasMagFieldSample = true
                 }
-                hasMag = true
-                if (hasAccel) {
-                    val inc = FloatArray(9)
-                    matrixReady = SensorManager.getRotationMatrix(
-                        rotationMatrix,
-                        inc,
-                        accelFiltered,
-                        magFiltered,
-                    )
+                if (event.accuracy != SensorManager.SENSOR_STATUS_NO_CONTACT) {
+                    lastMagAccuracyStatus = event.accuracy
+                }
+                // Only compute fallback rotation matrix when rotation vector sensors are absent.
+                if (rotationVectorSensor == null && geomagneticRotationSensor == null) {
+                    val alpha = 0.20f
+                    for (i in 0..2) {
+                        magFiltered[i] = if (!hasMag) event.values[i]
+                        else magFiltered[i] + alpha * (event.values[i] - magFiltered[i])
+                    }
+                    hasMag = true
+                    if (hasAccel) {
+                        val inc = FloatArray(9)
+                        matrixReady = SensorManager.getRotationMatrix(
+                            rotationMatrix,
+                            inc,
+                            accelFiltered,
+                            magFiltered,
+                        )
+                    }
                 }
             }
         }
 
         if (!matrixReady) return
 
+        if (event.sensor.type == Sensor.TYPE_ROTATION_VECTOR ||
+            event.sensor.type == Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR ||
+            event.sensor.type == Sensor.TYPE_MAGNETIC_FIELD
+        ) {
+            if (event.accuracy != SensorManager.SENSOR_STATUS_NO_CONTACT) {
+                lastAccuracyStatus = event.accuracy
+            }
+        }
+
         val now = SystemClock.elapsedRealtime()
         if (now < nextEmitMs) return
         nextEmitMs = now + 33L
 
         val worldZDotDeviceZ = rotationMatrix[8]
-        val upright = abs(worldZDotDeviceZ) < 0.45f
+        // Hysteresis prevents mode chatter around ~60 deg pitch.
+        isUprightMode = if (isUprightMode) {
+            abs(worldZDotDeviceZ) < 0.55f
+        } else {
+            abs(worldZDotDeviceZ) < 0.35f
+        }
         val rotation = display?.rotation ?: Surface.ROTATION_0
 
-        val remapped = FloatArray(9)
-        if (upright) {
-            // Device is held upright; remap Y -> Z to avoid gimbal flip.
-            SensorManager.remapCoordinateSystem(
-                rotationMatrix,
-                SensorManager.AXIS_X,
-                SensorManager.AXIS_Z,
-                remapped,
-            )
+        // Direct vector heading: world East/North components of the pointing direction.
+        // Flat: direction of the screen top; upright: direction of the phone back (-Z).
+        val px: Float
+        val py: Float
+        val pz: Float
+        if (isUprightMode) {
+            px = 0f; py = 0f; pz = -1f
         } else {
-            val (axisX, axisY) = when (rotation) {
-                Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
-                Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
-                Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
-                else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
+            when (rotation) {
+                Surface.ROTATION_90 -> { px = -1f; py = 0f; pz = 0f }
+                Surface.ROTATION_180 -> { px = 0f; py = -1f; pz = 0f }
+                Surface.ROTATION_270 -> { px = 1f; py = 0f; pz = 0f }
+                else -> { px = 0f; py = 1f; pz = 0f }
             }
-            SensorManager.remapCoordinateSystem(rotationMatrix, axisX, axisY, remapped)
         }
-
-        val orientation = FloatArray(3)
-        SensorManager.getOrientation(remapped, orientation)
-        val magneticHeading = ((Math.toDegrees(orientation[0].toDouble()) % 360.0) + 360.0) % 360.0
+        val east = rotationMatrix[0] * px + rotationMatrix[1] * py + rotationMatrix[2] * pz
+        val north = rotationMatrix[3] * px + rotationMatrix[4] * py + rotationMatrix[5] * pz
+        val magneticHeading = ((Math.toDegrees(Math.atan2(east.toDouble(), north.toDouble())) % 360.0) + 360.0) % 360.0
         val trueHeading = (((magneticHeading + declinationDeg) % 360.0) + 360.0) % 360.0
 
-        val accuracyDeg = when (lastAccuracyStatus) {
-            SensorManager.SENSOR_STATUS_ACCURACY_HIGH -> 10.0
-            SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM -> 20.0
-            SensorManager.SENSOR_STATUS_ACCURACY_LOW -> 40.0
+        val effectiveAccuracy = if (hasMagFieldSample) {
+            minOf(lastAccuracyStatus, lastMagAccuracyStatus)
+        } else {
+            lastAccuracyStatus
+        }
+        val magneticInterference = hasMagFieldSample && (lastMagFieldUt < 22.0 || lastMagFieldUt > 68.0)
+        val accuracyDeg = when {
+            magneticInterference -> 55.0
+            effectiveAccuracy == SensorManager.SENSOR_STATUS_ACCURACY_HIGH -> 10.0
+            effectiveAccuracy == SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM -> 20.0
+            effectiveAccuracy == SensorManager.SENSOR_STATUS_ACCURACY_LOW -> 40.0
             else -> -1.0
         }
 
-        eventSink?.success(doubleArrayOf(trueHeading, trueHeading, accuracyDeg))
+        // Encode field strength (µT) in the 2nd slot (headingForCameraMode is unused by UI)
+        // when available, or trueHeading as before.
+        eventSink?.success(doubleArrayOf(trueHeading, lastMagFieldUt, accuracyDeg))
     }
 }

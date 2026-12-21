@@ -2,7 +2,7 @@ import 'quran_nahhas_page_models.dart';
 
 enum NahhasReciterKind { ayahByAyah, fullSurah }
 
-enum NahhasPlayMode { ayahOnly, currentPage, fullSurah }
+enum NahhasPlayMode { ayahOnly, currentPage, fullSurah, hifzRange }
 
 /// Exact ayah-numbering scheme used by a reciter's audio files so the
 /// highlighted ayah on the Mushaf page matches the spoken words 100%.

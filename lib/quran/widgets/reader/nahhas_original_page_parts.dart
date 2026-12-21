@@ -171,6 +171,7 @@ class NahhasAyahOverlayPainter extends CustomPainter {
     required this.notedMadaniKeys,
     required this.isDark,
     this.bodyBox = const Rect.fromLTWH(0, 0, 1, 1),
+    this.bookmarkColors = const {},
   });
 
   final List<NahhasAyahObject> ayahs;
@@ -178,6 +179,7 @@ class NahhasAyahOverlayPainter extends CustomPainter {
   final Set<String> notedMadaniKeys;
   final bool isDark;
   final Rect bodyBox;
+  final Map<String, Color> bookmarkColors;
 
   Rect _project(Rect r, Size size) => Rect.fromLTWH(
         (bodyBox.left + r.left * bodyBox.width) * size.width,
@@ -195,6 +197,21 @@ class NahhasAyahOverlayPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
 
     for (final a in ayahs) {
+      final bmColor = bookmarkColors['${a.surah}:${a.ayahKufi}'];
+      if (bmColor != null && a.rects.isNotEmpty) {
+        final bmFill = Paint()
+          ..color = bmColor.withValues(alpha: isDark ? 0.24 : 0.18)
+          ..style = PaintingStyle.fill;
+        final bmStroke = Paint()
+          ..color = bmColor.withValues(alpha: 0.55)
+          ..strokeWidth = 1.0
+          ..style = PaintingStyle.stroke;
+        for (final r in a.rects) {
+          final rrect = RRect.fromRectAndRadius(_project(r, size), const Radius.circular(4));
+          canvas.drawRRect(rrect, bmFill);
+          canvas.drawRRect(rrect, bmStroke);
+        }
+      }
       if (notedMadaniKeys.contains(a.madaniKey) && a.rects.isNotEmpty) {
         final pr = _project(a.rects.first, size);
         canvas.drawLine(
@@ -231,7 +248,8 @@ class NahhasAyahOverlayPainter extends CustomPainter {
       old.ayahs != ayahs ||
       old.notedMadaniKeys != notedMadaniKeys ||
       old.isDark != isDark ||
-      old.bodyBox != bodyBox;
+      old.bodyBox != bodyBox ||
+      old.bookmarkColors != bookmarkColors;
 }
 
 /// Vertical, independently scrollable margin column for Digital 2-column mode

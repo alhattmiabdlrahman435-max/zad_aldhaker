@@ -8,6 +8,7 @@ import '../../models/quran_nahhas_page_models.dart';
 import '../../models/quran_surah_metadata.dart';
 import '../../services/nahhas_audio_controller.dart';
 import '../sanaa_mushaf_chrome.dart' show toArabicIndicDigits;
+import 'nahhas_hifz_loop_sheet.dart';
 
 /// Modal sheet strictly for Section 3: per-riwayah reciter picker, 3 playback
 /// modes, and offline page/surah download management.
@@ -206,6 +207,29 @@ class _NahhasAudioSheetBodyState extends State<_NahhasAudioSheetBody> {
                       ),
                       value: ctrl.repeatAyah,
                       onChanged: (_) => ctrl.toggleRepeatAyah(),
+                    ),
+                    const SizedBox(height: 6),
+                    OutlinedButton.icon(
+                      key: const Key('nahhas_open_hifz_loop_btn'),
+                      onPressed: () {
+                        final nav = Navigator.of(context);
+                        final initAyah = targetAyah?.ayahMadani ?? 1;
+                        final initSurah = targetAyah?.surah ?? widget.currentSurah;
+                        nav.pop();
+                        unawaited(showNahhasHifzLoopSheet(
+                          context: nav.context,
+                          initialSurah: initSurah,
+                          initialAyah: initAyah,
+                          ayahRects: widget.ayahRects,
+                        ));
+                      },
+                      icon: const Icon(CupertinoIcons.repeat, size: 17),
+                      label: Text(
+                        ctrl.hifzBadge != null
+                            ? 'مُكرّر الحفظ والنطاق (${ctrl.hifzBadge})'
+                            : 'مُكرّر الحفظ والنطاق الصوتي (آية ← آية)',
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                      ),
                     ),
                     const Divider(height: 16),
                     Text(

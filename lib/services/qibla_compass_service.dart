@@ -144,10 +144,11 @@ class QiblaCompassService {
     CompassUpdateOptions options = CompassUpdateOptions.balanced,
     double? latitude,
     double? longitude,
+    bool preferPluginFallback = false,
   }) {
     if (kIsWeb) return null;
 
-    if (Platform.isAndroid) {
+    if (Platform.isAndroid && !preferPluginFallback) {
       try {
         final args = (latitude != null && longitude != null)
             ? <String, dynamic>{'lat': latitude, 'lng': longitude}
@@ -206,12 +207,18 @@ class QiblaCompassService {
         );
       }
 
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
-          timeLimit: Duration(seconds: 12),
-        ),
-      );
+      Position? pos;
+      try {
+        pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.medium,
+            timeLimit: Duration(seconds: 12),
+          ),
+        );
+      } on TimeoutException {
+        pos = await Geolocator.getLastKnownPosition();
+        if (pos == null) rethrow;
+      }
 
       final tzOffset = DateTime.now().timeZoneOffset.inMinutes / 60.0;
       return QiblaGpsResult(
