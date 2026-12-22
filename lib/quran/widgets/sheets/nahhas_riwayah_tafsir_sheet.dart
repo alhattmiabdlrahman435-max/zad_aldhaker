@@ -145,6 +145,14 @@ class _NahhasScholarlySheetBodyState extends State<_NahhasScholarlySheetBody> {
       _extraTexts[src] = await store.saadyForAyah(widget.surah, widget.ayahKufi);
     } else if (src == NahhasTafsirSource.mokhtasar) {
       _extraTexts[src] = await store.mokhtasarForAyah(widget.surah, widget.ayahKufi);
+    } else if (src == NahhasTafsirSource.jalalayn) {
+      _extraTexts[src] = await store.jalalaynForAyah(widget.surah, widget.ayahKufi);
+    } else if (src == NahhasTafsirSource.kather) {
+      _extraTexts[src] = await store.katherForAyah(widget.surah, widget.ayahKufi);
+    } else if (src == NahhasTafsirSource.tabary) {
+      _extraTexts[src] = await store.tabaryForAyah(widget.surah, widget.ayahKufi);
+    } else if (src == NahhasTafsirSource.english) {
+      _extraTexts[src] = await store.englishForAyah(widget.surah, widget.ayahKufi);
     } else if (src == NahhasTafsirSource.asbab) {
       _extraTexts[src] = await store.asbabForAyah(widget.surah, widget.ayahKufi);
     }

@@ -19,6 +19,7 @@ import 'package:zad_aldhaker/quran/services/nahhas_reader_prefs.dart';
 import 'package:zad_aldhaker/quran/services/nahhas_reading_stats_store.dart';
 import 'package:zad_aldhaker/quran/services/nahhas_scholarly_store.dart';
 import 'package:zad_aldhaker/quran/widgets/sheets/nahhas_ayah_sheet_boxes.dart';
+import 'package:zad_aldhaker/quran/widgets/sheets/nahhas_riwayah_tafsir_tabs.dart';
 import 'package:zad_aldhaker/quran/services/nahhas_moshaf_layout_registry.dart';
 import 'package:zad_aldhaker/quran/services/nahhas_moshaf_pack_manager.dart';
 import 'package:zad_aldhaker/quran/services/nahhas_qiraat_decoder.dart';
@@ -460,5 +461,23 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    test('NahhasScholarlyStore loads Jalalayn, Ibn Kathir, Tabari, and English translation offline', () async {
+      expect(NahhasTafsirSource.values.length, 9);
+      final store = NahhasScholarlyStore.instance;
+      final jalalayn = await store.jalalaynForAyah(2, 255);
+      final kather = await store.katherForAyah(2, 255);
+      final tabary = await store.tabaryForAyah(2, 255);
+      final english = await store.englishForAyah(2, 255);
+
+      expect(jalalayn, isNotNull);
+      expect(jalalayn!, contains('الله لا إله'));
+      expect(kather, isNotNull);
+      expect(kather!, contains('آية الكرسي'));
+      expect(tabary, isNotNull);
+      expect(tabary!, contains('القول في تأويل'));
+      expect(english, isNotNull);
+      expect(english!.toLowerCase(), contains('no god but he'));
+    });
   });
 }

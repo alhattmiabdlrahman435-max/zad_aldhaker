@@ -26,6 +26,14 @@ class NahhasScholarlyStore {
       'assets/quran/nahhas_scholarly/nahhas_saady.json.gz';
   static const String _mokhtasarAsset =
       'assets/quran/nahhas_scholarly/nahhas_mokhtasar.json.gz';
+  static const String _jalalaynAsset =
+      'assets/quran/nahhas_scholarly/nahhas_jalalayn.json.gz';
+  static const String _katherAsset =
+      'assets/quran/nahhas_scholarly/nahhas_kather.json.gz';
+  static const String _tabaryAsset =
+      'assets/quran/nahhas_scholarly/nahhas_tabary.json.gz';
+  static const String _englishAsset =
+      'assets/quran/nahhas_scholarly/nahhas_english.json.gz';
   static const String _asbabAsset =
       'assets/quran/nahhas_scholarly/nahhas_asbab.json.gz';
   static const String _mutashabihatAsset =
@@ -35,6 +43,10 @@ class NahhasScholarlyStore {
   Map<String, String>? _moyasar;
   Map<String, String>? _saady;
   Map<String, String>? _mokhtasar;
+  Map<String, String>? _jalalayn;
+  Map<String, String>? _kather;
+  Map<String, String>? _tabary;
+  Map<String, String>? _english;
   Map<String, String>? _asbab;
   Map<String, List<String>>? _mutashabihat;
   Map<String, List<NahhasWordMeaning>>? _words;
@@ -68,6 +80,30 @@ class NahhasScholarlyStore {
     _mokhtasar ??= (await _loadGzMap(_mokhtasarAsset))
         .map((k, v) => MapEntry(k, v.toString()));
     return _mokhtasar!['$surah:$ayahKufi'];
+  }
+
+  Future<String?> jalalaynForAyah(int surah, int ayahKufi) async {
+    _jalalayn ??= (await _loadGzMap(_jalalaynAsset))
+        .map((k, v) => MapEntry(k, v.toString()));
+    return _jalalayn!['$surah:$ayahKufi'];
+  }
+
+  Future<String?> katherForAyah(int surah, int ayahKufi) async {
+    _kather ??= (await _loadGzMap(_katherAsset))
+        .map((k, v) => MapEntry(k, v.toString()));
+    return _kather!['$surah:$ayahKufi'];
+  }
+
+  Future<String?> tabaryForAyah(int surah, int ayahKufi) async {
+    _tabary ??= (await _loadGzMap(_tabaryAsset))
+        .map((k, v) => MapEntry(k, v.toString()));
+    return _tabary!['$surah:$ayahKufi'];
+  }
+
+  Future<String?> englishForAyah(int surah, int ayahKufi) async {
+    _english ??= (await _loadGzMap(_englishAsset))
+        .map((k, v) => MapEntry(k, v.toString()));
+    return _english!['$surah:$ayahKufi'];
   }
 
   Future<String?> asbabForAyah(int surah, int ayahKufi) async {

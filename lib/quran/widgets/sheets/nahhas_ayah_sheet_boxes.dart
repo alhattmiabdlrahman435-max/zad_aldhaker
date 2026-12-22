@@ -203,3 +203,48 @@ Widget buildNahhasQiraatComparisonBox({
     ),
   );
 }
+
+Widget buildNahhasAyahActionTile({
+  required Key key,
+  required IconData icon,
+  required Color iconColor,
+  required String label,
+  required Color cardBg,
+  required Color textColor,
+  required VoidCallback onTap,
+}) {
+  return Material(
+    color: cardBg,
+    borderRadius: BorderRadius.circular(13),
+    child: InkWell(
+      key: key,
+      borderRadius: BorderRadius.circular(13),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: iconColor.withValues(alpha: 0.20)),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 19, color: iconColor),
+            const SizedBox(height: 5),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11.2,
+                fontWeight: FontWeight.w800,
+                color: textColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

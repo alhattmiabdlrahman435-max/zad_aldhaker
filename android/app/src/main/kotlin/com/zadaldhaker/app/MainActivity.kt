@@ -28,11 +28,13 @@ class MainActivity : FlutterActivity() {
         private const val ADHAN_CHANNEL = "com.zadaldhaker.app/adhan"
         private const val SYSTEM_CHANNEL = "com.zadaldhaker.app/system"
         private const val NAHHAS_MEDIA_CHANNEL = "com.zadaldhaker.app/nahhas_media"
+        private const val NAHHAS_PDF_CHANNEL = "com.zadaldhaker.app/nahhas_pdf"
     }
 
     private var adhanChannel: MethodChannel? = null
     private var pendingAdhanPayload: String? = null
     private var quranSpeechBridge: QuranSpeechBridge? = null
+    private var nahhasPdfBridge: NahhasPdfBridge? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -233,6 +235,13 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        val pdfBridge = NahhasPdfBridge()
+        nahhasPdfBridge = pdfBridge
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            NAHHAS_PDF_CHANNEL,
+        ).setMethodCallHandler(pdfBridge)
     }
 
     override fun onRequestPermissionsResult(
@@ -264,6 +273,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        nahhasPdfBridge?.close()
+        nahhasPdfBridge = null
         quranSpeechBridge?.dispose()
         quranSpeechBridge = null
         AdhanPlayerService.stateListener = null

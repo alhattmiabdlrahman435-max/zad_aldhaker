@@ -85,6 +85,7 @@ flutter:
     - assets/quran/
     - assets/quran/nahhas_margins/
     - assets/quran/nahhas_scholarly/
+    - assets/quran/nahhas_books/
 
   fonts:
     - family: Cairo

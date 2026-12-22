@@ -230,8 +230,203 @@ Future<void> showNahhasAyahActionSheet({
                         ),
                       ),
                     ),
+                    const SizedBox(height: 12),
+                    NahhasThreeModeAudioRow(
+                      pdfPage: curPdfPage,
+                      surah: curSurah,
+                      ayahObject: curObj,
+                      ayahRects: ayahRects,
+                      onCloseSheet: () => Navigator.of(ctx).pop(),
+                    ),
+                    const SizedBox(height: 8),
+                    Material(
+                      color: cardBg,
+                      borderRadius: BorderRadius.circular(13),
+                      child: InkWell(
+                        key: const Key('nahhas_ayah_compare_audio_btn'),
+                        borderRadius: BorderRadius.circular(13),
+                        onTap: () {
+                          final obj = curObj;
+                          final txt = verseText;
+                          Navigator.of(ctx).pop();
+                          unawaited(
+                            showNahhasComparativeAudioSheet(
+                              context: context,
+                              ayahObject: obj,
+                              verseText: txt,
+                            ),
+                          );
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(13),
+                            border: Border.all(
+                              color: const Color(0xFFB4842E)
+                                  .withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                CupertinoIcons.waveform_path_ecg,
+                                size: 17,
+                                color: Color(0xFFB4842E),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'الاستماع المقارن بالروايات العشرين',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: textColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    GridView.count(
+                      crossAxisCount: 3,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                      childAspectRatio: 1.55,
+                      children: [
+                        buildNahhasAyahActionTile(
+                          key: const Key('nahhas_ayah_tafsir_btn'),
+                          icon: CupertinoIcons.book_fill,
+                          iconColor: const Color(0xFF174C3C),
+                          label: 'توجيه الرواية',
+                          cardBg: cardBg,
+                          textColor: textColor,
+                          onTap: () {
+                            Navigator.of(ctx).pop();
+                            unawaited(showNahhasRiwayahTafsirSheet(
+                              context: context, surah: curSurah, surahName: surahName,
+                              ayahKufi: curAyah, ayahDisplay: curAyahMadani,
+                              verseText: verseText, mushafTitle: mushafTitle,
+                              rawiLabel: rawiLabel, rawiIndices: rawiIndices,
+                              marginNotes: curMargins, qiraatDiffs: qiraatDiffs,
+                              initialTab: 0,
+                            ));
+                          },
+                        ),
+                        buildNahhasAyahActionTile(
+                          key: const Key('nahhas_ayah_gharib_btn'),
+                          icon: CupertinoIcons.sparkles,
+                          iconColor: const Color(0xFFB4842E),
+                          label: 'التفسير والمعاني',
+                          cardBg: cardBg,
+                          textColor: textColor,
+                          onTap: () {
+                            Navigator.of(ctx).pop();
+                            unawaited(showNahhasRiwayahTafsirSheet(
+                              context: context, surah: curSurah, surahName: surahName,
+                              ayahKufi: curAyah, ayahDisplay: curAyahMadani,
+                              verseText: verseText, mushafTitle: mushafTitle,
+                              rawiLabel: rawiLabel, rawiIndices: rawiIndices,
+                              marginNotes: curMargins, qiraatDiffs: qiraatDiffs,
+                              initialTab: 2,
+                            ));
+                          },
+                        ),
+                        buildNahhasAyahActionTile(
+                          key: const Key('nahhas_ayah_irab_btn'),
+                          icon: CupertinoIcons.textformat_abc,
+                          iconColor: const Color(0xFF1E56A0),
+                          label: 'الإعراب والنحو',
+                          cardBg: cardBg,
+                          textColor: textColor,
+                          onTap: () {
+                            Navigator.of(ctx).pop();
+                            unawaited(showNahhasRiwayahTafsirSheet(
+                              context: context, surah: curSurah, surahName: surahName,
+                              ayahKufi: curAyah, ayahDisplay: curAyahMadani,
+                              verseText: verseText, mushafTitle: mushafTitle,
+                              rawiLabel: rawiLabel, rawiIndices: rawiIndices,
+                              marginNotes: curMargins, qiraatDiffs: qiraatDiffs,
+                              initialTab: 1,
+                            ));
+                          },
+                        ),
+                        buildNahhasAyahActionTile(
+                          key: const Key('nahhas_ayah_bookmark_btn'),
+                          icon: bmCat != null
+                              ? CupertinoIcons.bookmark_fill
+                              : CupertinoIcons.bookmark,
+                          iconColor: const Color(0xFFDC2626),
+                          label: bmCat != null ? bmCat.nameAr : 'علامة ملونة',
+                          cardBg: cardBg,
+                          textColor: textColor,
+                          onTap: () async {
+                            await showNahhasBookmarkCategoryPicker(
+                              context: ctx,
+                              surah: curSurah,
+                              ayahKufi: curAyah,
+                              ayahMadani: curAyahMadani,
+                              pageNumber: curPdfPage,
+                              mushafId: mushafId,
+                              verseText: verseText,
+                            );
+                            setModalState(() {});
+                          },
+                        ),
+                        buildNahhasAyahActionTile(
+                          key: const Key('nahhas_ayah_note_btn'),
+                          icon: CupertinoIcons.pencil_ellipsis_rectangle,
+                          iconColor: const Color(0xFF0D9488),
+                          label: 'ملاحظة',
+                          cardBg: cardBg,
+                          textColor: textColor,
+                          onTap: () {
+                            Navigator.of(ctx).pop();
+                            unawaited(showNahhasNoteEditorSheet(
+                              context: context,
+                              surah: curSurah,
+                              ayahKufi: curAyah,
+                              ayahMadani: curAyahMadani,
+                              pageNumber: curPdfPage,
+                            ));
+                          },
+                        ),
+                        buildNahhasAyahActionTile(
+                          key: const Key('nahhas_ayah_copy_btn'),
+                          icon: CupertinoIcons.doc_on_doc,
+                          iconColor: const Color(0xFF6D28D9),
+                          label: 'نسخ الآية',
+                          cardBg: cardBg,
+                          textColor: textColor,
+                          onTap: () async {
+                            await Clipboard.setData(
+                              ClipboardData(
+                                text: '$verseText ﴿$surahName: $curAyah﴾',
+                              ),
+                            );
+                            if (!ctx.mounted) return;
+                            Navigator.of(ctx).pop();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'تم نسخ نص الآية',
+                                  textDirection: TextDirection.rtl,
+                                ),
+                                duration: Duration(seconds: 2),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                     if (curMargins.isNotEmpty) ...[
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 14),
                       buildNahhasMarginsBox(
                         notes: curMargins,
                         ayahText: verseText,
@@ -255,146 +450,6 @@ Future<void> showNahhasAyahActionSheet({
                         mutedColor: mutedColor,
                       ),
                     ],
-                    const SizedBox(height: 12),
-                    NahhasThreeModeAudioRow(
-                      pdfPage: curPdfPage,
-                      surah: curSurah,
-                      ayahObject: curObj,
-                      ayahRects: ayahRects,
-                      onCloseSheet: () => Navigator.of(ctx).pop(),
-                    ),
-                    const SizedBox(height: 8),
-                    OutlinedButton.icon(
-                      key: const Key('nahhas_ayah_compare_audio_btn'),
-                      onPressed: () {
-                        final obj = curObj;
-                        final txt = verseText;
-                        Navigator.of(ctx).pop();
-                        unawaited(showNahhasComparativeAudioSheet(
-                          context: context,
-                          ayahObject: obj,
-                          verseText: txt,
-                        ));
-                      },
-                      icon: const Icon(CupertinoIcons.waveform_path_ecg, size: 17),
-                      label: const Text(
-                        'الاستماع المقارن للآية بالروايات العشرين',
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _actionButton(
-                          key: const Key('nahhas_ayah_tafsir_btn'),
-                          icon: CupertinoIcons.book_fill,
-                          label: 'توجيه الرواية',
-                          cardBg: cardBg,
-                          onTap: () {
-                            Navigator.of(ctx).pop();
-                            unawaited(showNahhasRiwayahTafsirSheet(
-                              context: context, surah: curSurah, surahName: surahName,
-                              ayahKufi: curAyah, ayahDisplay: curAyahMadani,
-                              verseText: verseText, mushafTitle: mushafTitle,
-                              rawiLabel: rawiLabel, rawiIndices: rawiIndices,
-                              marginNotes: curMargins, qiraatDiffs: qiraatDiffs,
-                              initialTab: 0,
-                            ));
-                          },
-                        ),
-                        _actionButton(
-                          key: const Key('nahhas_ayah_irab_btn'),
-                          icon: CupertinoIcons.textformat_abc,
-                          label: 'الإعراب والنحو',
-                          cardBg: cardBg,
-                          onTap: () {
-                            Navigator.of(ctx).pop();
-                            unawaited(showNahhasRiwayahTafsirSheet(
-                              context: context, surah: curSurah, surahName: surahName,
-                              ayahKufi: curAyah, ayahDisplay: curAyahMadani,
-                              verseText: verseText, mushafTitle: mushafTitle,
-                              rawiLabel: rawiLabel, rawiIndices: rawiIndices,
-                              marginNotes: curMargins, qiraatDiffs: qiraatDiffs,
-                              initialTab: 1,
-                            ));
-                          },
-                        ),
-                        _actionButton(
-                          key: const Key('nahhas_ayah_gharib_btn'),
-                          icon: CupertinoIcons.sparkles,
-                          label: 'التفسير والمعاني',
-                          cardBg: cardBg,
-                          onTap: () {
-                            Navigator.of(ctx).pop();
-                            unawaited(showNahhasRiwayahTafsirSheet(
-                              context: context, surah: curSurah, surahName: surahName,
-                              ayahKufi: curAyah, ayahDisplay: curAyahMadani,
-                              verseText: verseText, mushafTitle: mushafTitle,
-                              rawiLabel: rawiLabel, rawiIndices: rawiIndices,
-                              marginNotes: curMargins, qiraatDiffs: qiraatDiffs,
-                              initialTab: 2,
-                            ));
-                          },
-                        ),
-                        _actionButton(
-                          key: const Key('nahhas_ayah_note_btn'),
-                          icon: CupertinoIcons.pencil_ellipsis_rectangle,
-                          label: 'ملاحظة بالوسوم',
-                          cardBg: cardBg,
-                          onTap: () {
-                            Navigator.of(ctx).pop();
-                            unawaited(showNahhasNoteEditorSheet(
-                              context: context,
-                              surah: curSurah,
-                              ayahKufi: curAyah,
-                              ayahMadani: curAyahMadani,
-                              pageNumber: curPdfPage,
-                            ));
-                          },
-                        ),
-                        _actionButton(
-                          key: const Key('nahhas_ayah_bookmark_btn'),
-                          icon: bmCat != null
-                              ? CupertinoIcons.bookmark_fill
-                              : CupertinoIcons.bookmark,
-                          label: bmCat != null ? 'علامة: ${bmCat.nameAr}' : 'علامة ملونة',
-                          cardBg: cardBg,
-                          onTap: () async {
-                            await showNahhasBookmarkCategoryPicker(
-                              context: ctx,
-                              surah: curSurah,
-                              ayahKufi: curAyah,
-                              ayahMadani: curAyahMadani,
-                              pageNumber: curPdfPage,
-                              mushafId: mushafId,
-                              verseText: verseText,
-                            );
-                            setModalState(() {});
-                          },
-                        ),
-                        _actionButton(
-                          key: const Key('nahhas_ayah_copy_btn'),
-                          icon: CupertinoIcons.doc_on_doc,
-                          label: 'نسخ الآية',
-                          cardBg: cardBg,
-                          onTap: () async {
-                            await Clipboard.setData(
-                              ClipboardData(text: '$verseText ﴿$surahName: $curAyah﴾'),
-                            );
-                            if (!ctx.mounted) return;
-                            Navigator.of(ctx).pop();
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('تم نسخ نص الآية', textDirection: TextDirection.rtl),
-                                duration: Duration(seconds: 2),
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
                   ],
                 ),
               ),
@@ -403,25 +458,5 @@ Future<void> showNahhasAyahActionSheet({
         );
       },
     ),
-  );
-}
-
-Widget _actionButton({
-  required Key key,
-  required IconData icon,
-  required String label,
-  required Color cardBg,
-  required VoidCallback onTap,
-}) {
-  return ActionChip(
-    key: key,
-    backgroundColor: cardBg,
-    side: BorderSide(color: AppColors.primary.withValues(alpha: 0.22)),
-    avatar: Icon(icon, size: 16, color: AppColors.primary),
-    label: Text(
-      label,
-      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
-    ),
-    onPressed: onTap,
   );
 }

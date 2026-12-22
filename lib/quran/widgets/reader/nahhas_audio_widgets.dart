@@ -9,7 +9,7 @@ import '../../models/quran_surah_metadata.dart';
 import '../../services/nahhas_audio_controller.dart';
 import '../sanaa_mushaf_chrome.dart' show toArabicIndicDigits;
 
-/// Compact mini player bar for Section 3 Nahhas Qaloon recitation.
+/// Polished live playback mini-bar for Section 3 Nahhas recitation.
 class NahhasAudioMiniBar extends StatelessWidget {
   const NahhasAudioMiniBar({
     super.key,
@@ -27,79 +27,130 @@ class NahhasAudioMiniBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ctrl = NahhasAudioController.instance;
+    const emerald = Color(0xFF174C3C);
+    const gold = Color(0xFFB4842E);
+
     return ListenableBuilder(
       listenable: ctrl,
       builder: (_, _) {
         if (!ctrl.hasActiveSession) return const SizedBox.shrink();
         final ayah = ctrl.activeAyah;
-        final modeLabel = switch (ctrl.mode) {
-          NahhasPlayMode.ayahOnly => 'الآية',
-          NahhasPlayMode.currentPage => 'الصفحة',
-          NahhasPlayMode.fullSurah => 'السورة',
-          NahhasPlayMode.hifzRange => 'حفظ',
+        final (modeLabel, modeColor) = switch (ctrl.mode) {
+          NahhasPlayMode.ayahOnly => ('الآية', emerald),
+          NahhasPlayMode.currentPage => ('الصفحة', const Color(0xFF0D9488)),
+          NahhasPlayMode.fullSurah => ('السورة', const Color(0xFF1E56A0)),
+          NahhasPlayMode.hifzRange => ('حفظ', gold),
         };
         final hifzBadge = ctrl.hifzBadge;
         final subLine = hifzBadge != null
             ? '${ctrl.reciter.nameAr} • $hifzBadge'
             : ctrl.reciter.nameAr;
         final title = ayah != null
-            ? '${QuranSurahMetadata.nameAr(ayah.surah)} • آية ${toArabicIndicDigits(ayah.ayahMadani)} ($modeLabel)'
+            ? 'سورة ${QuranSurahMetadata.nameAr(ayah.surah)} • آية ${toArabicIndicDigits(ayah.ayahMadani)}'
             : ctrl.activeFullSurah != null
-                ? 'سورة ${QuranSurahMetadata.nameAr(ctrl.activeFullSurah!)} ($modeLabel)'
+                ? 'سورة ${QuranSurahMetadata.nameAr(ctrl.activeFullSurah!)}'
                 : ctrl.reciter.nameAr;
 
         return Container(
           key: const Key('nahhas_audio_mini_bar'),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          margin: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           decoration: BoxDecoration(
             color: barBg,
-            border: Border(
-              top: BorderSide(color: AppColors.primary.withValues(alpha: 0.25)),
-            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: modeColor.withValues(alpha: 0.35)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.08),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
           ),
           child: Row(
             children: [
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                onPressed: ctrl.isLoading
-                    ? null
-                    : () => unawaited(ctrl.togglePauseResume()),
-                icon: ctrl.isLoading
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Icon(
-                        ctrl.isPlaying
-                            ? CupertinoIcons.pause_fill
-                            : CupertinoIcons.play_arrow_solid,
-                        color: AppColors.primary,
-                        size: 20,
-                      ),
+              Material(
+                color: emerald,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: ctrl.isLoading
+                      ? null
+                      : () => unawaited(ctrl.togglePauseResume()),
+                  child: SizedBox(
+                    width: 36,
+                    height: 36,
+                    child: Center(
+                      child: ctrl.isLoading
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Icon(
+                              ctrl.isPlaying
+                                  ? CupertinoIcons.pause_fill
+                                  : CupertinoIcons.play_arrow_solid,
+                              color: Colors.white,
+                              size: 18,
+                            ),
+                    ),
+                  ),
+                ),
               ),
+              const SizedBox(width: 10),
               Expanded(
                 child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
                   onTap: onOpenAudioSheet,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: textColor,
-                        ),
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: modeColor.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              modeLabel,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: modeColor,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.2,
+                                fontWeight: FontWeight.w800,
+                                color: textColor,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
+                      const SizedBox(height: 1),
                       Text(
                         subLine,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 10.5, color: mutedColor),
+                        style: TextStyle(fontSize: 10.8, color: mutedColor),
                       ),
                     ],
                   ),
@@ -113,15 +164,16 @@ class NahhasAudioMiniBar extends StatelessWidget {
                   icon: Icon(
                     CupertinoIcons.repeat,
                     size: 18,
-                    color: ctrl.repeatAyah ? AppColors.primary : mutedColor,
+                    color: ctrl.repeatAyah ? emerald : mutedColor,
                   ),
                 ),
               IconButton(
                 visualDensity: VisualDensity.compact,
+                tooltip: 'إيقاف التلاوة',
                 onPressed: () => unawaited(ctrl.stop()),
                 icon: Icon(
-                  CupertinoIcons.xmark_circle,
-                  size: 19,
+                  CupertinoIcons.xmark_circle_fill,
+                  size: 20,
                   color: mutedColor,
                 ),
               ),
@@ -133,7 +185,7 @@ class NahhasAudioMiniBar extends StatelessWidget {
   }
 }
 
-/// 3-mode Qaloon play buttons row (Ayah / Page / Surah) for Ayah Action Sheet.
+/// 3-mode playback cards row (Ayah / Page / Surah) for Ayah Action Sheet.
 class NahhasThreeModeAudioRow extends StatelessWidget {
   const NahhasThreeModeAudioRow({
     super.key,
@@ -153,91 +205,122 @@ class NahhasThreeModeAudioRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ctrl = NahhasAudioController.instance;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    const emerald = Color(0xFF174C3C);
+
+    Widget buildCard({
+      required Key tileKey,
+      required IconData icon,
+      required String title,
+      required String subtitle,
+      required bool primary,
+      required VoidCallback? onTap,
+    }) {
+      final bg = primary
+          ? emerald
+          : (isDark ? const Color(0xFF1F2723) : const Color(0xFFF3F6F4));
+      final fg = primary
+          ? Colors.white
+          : (isDark ? AppColors.darkTextPrimary : emerald);
+      final subColor = primary
+          ? Colors.white.withValues(alpha: 0.82)
+          : (isDark ? AppColors.darkTextSecondary : AppColors.textSecondary);
+
+      return Expanded(
+        child: Material(
+          color: bg,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            key: tileKey,
+            borderRadius: BorderRadius.circular(14),
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: primary
+                    ? null
+                    : Border.all(color: emerald.withValues(alpha: 0.25)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 18, color: fg),
+                  const SizedBox(height: 4),
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 12.2,
+                      fontWeight: FontWeight.w800,
+                      color: fg,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 10, color: subColor),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Row(
       children: [
-        Expanded(
-          child: FilledButton.icon(
-            key: const Key('nahhas_ayah_play_qaloon_btn'),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            onPressed: () {
-              onCloseSheet();
-              unawaited(ctrl.playAyah(pageNumber: pdfPage, ayah: ayahObject));
-            },
-            icon: const Icon(CupertinoIcons.play_arrow_solid, size: 15),
-            label: const Text(
-              'الآية',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
-            ),
-          ),
+        buildCard(
+          tileKey: const Key('nahhas_ayah_play_qaloon_btn'),
+          icon: CupertinoIcons.play_circle_fill,
+          title: 'الآية',
+          subtitle: 'آية ${toArabicIndicDigits(ayahObject.ayahMadani)}',
+          primary: true,
+          onTap: () {
+            onCloseSheet();
+            unawaited(ctrl.playAyah(pageNumber: pdfPage, ayah: ayahObject));
+          },
         ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: OutlinedButton.icon(
-            key: const Key('nahhas_ayah_play_page_btn'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.primary,
-              side: const BorderSide(color: AppColors.primary),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            onPressed: ayahRects == null
-                ? null
-                : () {
-                    onCloseSheet();
-                    unawaited(
-                      ctrl.playPage(
-                        pageNumber: pdfPage,
-                        rects: ayahRects!,
-                        startAtMadaniAyah: ayahObject.ayahMadani,
-                      ),
-                    );
-                  },
-            icon: const Icon(CupertinoIcons.doc_text_fill, size: 14),
-            label: const Text(
-              'الصفحة',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
-            ),
-          ),
+        const SizedBox(width: 8),
+        buildCard(
+          tileKey: const Key('nahhas_ayah_play_page_btn'),
+          icon: CupertinoIcons.doc_text_fill,
+          title: 'الصفحة',
+          subtitle: 'ص ${toArabicIndicDigits(pdfPage)}',
+          primary: false,
+          onTap: ayahRects == null
+              ? null
+              : () {
+                  onCloseSheet();
+                  unawaited(
+                    ctrl.playPage(
+                      pageNumber: pdfPage,
+                      rects: ayahRects!,
+                      startAtMadaniAyah: ayahObject.ayahMadani,
+                    ),
+                  );
+                },
         ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: OutlinedButton.icon(
-            key: const Key('nahhas_ayah_play_surah_btn'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.primary,
-              side: const BorderSide(color: AppColors.primary),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            onPressed: ayahRects == null
-                ? null
-                : () {
-                    onCloseSheet();
-                    unawaited(
-                      ctrl.playSurah(
-                        surah: surah,
-                        rects: ayahRects!,
-                        startAtMadaniAyah: ayahObject.ayahMadani,
-                      ),
-                    );
-                  },
-            icon: const Icon(CupertinoIcons.book_fill, size: 14),
-            label: const Text(
-              'السورة',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
-            ),
-          ),
+        const SizedBox(width: 8),
+        buildCard(
+          tileKey: const Key('nahhas_ayah_play_surah_btn'),
+          icon: CupertinoIcons.book_fill,
+          title: 'السورة',
+          subtitle: QuranSurahMetadata.nameAr(surah),
+          primary: false,
+          onTap: ayahRects == null
+              ? null
+              : () {
+                  onCloseSheet();
+                  unawaited(
+                    ctrl.playSurah(
+                      surah: surah,
+                      rects: ayahRects!,
+                      startAtMadaniAyah: ayahObject.ayahMadani,
+                    ),
+                  );
+                },
         ),
       ],
     );

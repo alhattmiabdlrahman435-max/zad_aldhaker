@@ -7,6 +7,7 @@ import '../../../theme/app_colors.dart';
 import '../models/quran_nahhas_mushaf_models.dart';
 import '../services/nahhas_moshaf_pack_manager.dart';
 import '../widgets/sanaa_mushaf_chrome.dart';
+import '../widgets/nahhas_book_card.dart';
 import '../widgets/sheets/nahhas_pack_manager_sheet.dart';
 import 'nahhas_mushaf_reader_screen.dart';
 
@@ -113,6 +114,8 @@ class _NahhasMushafsLibraryScreenState
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
           children: [
             _buildIntroHeader(isDark, all.length),
+            const SizedBox(height: 12),
+            const NahhasBooksEntryCard(),
             const SizedBox(height: 12),
             TextField(
               onChanged: (v) => setState(() => _query = v),

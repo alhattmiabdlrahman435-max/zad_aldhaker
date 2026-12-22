@@ -8,10 +8,14 @@ import '../sanaa_mushaf_chrome.dart' show toArabicIndicDigits;
 
 enum NahhasTafsirSource {
   moyasar('الميسّر'),
-  saady('السعدي'),
   mokhtasar('المختصر'),
+  jalalayn('الجلالين'),
+  saady('السعدي'),
+  kather('ابن كثير'),
+  tabary('الطبري'),
   asbab('أسباب النزول'),
-  mutashabihat('المتشابهات');
+  mutashabihat('المتشابهات'),
+  english('English');
 
   const NahhasTafsirSource(this.labelAr);
   final String labelAr;
@@ -291,14 +295,29 @@ class NahhasRiwayahTafsirTabs {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  activeSource.labelAr,
+                  activeSource == NahhasTafsirSource.english
+                      ? 'English Translation'
+                      : activeSource.labelAr,
                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: accent),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  tafsirText,
-                  textAlign: TextAlign.justify,
-                  style: TextStyle(fontSize: 14.2, height: 1.85, color: textColor),
+                Directionality(
+                  textDirection: activeSource == NahhasTafsirSource.english
+                      ? TextDirection.ltr
+                      : TextDirection.rtl,
+                  child: SelectableText(
+                    tafsirText,
+                    textAlign: activeSource == NahhasTafsirSource.english
+                        ? TextAlign.left
+                        : TextAlign.justify,
+                    style: TextStyle(
+                      fontSize: activeSource == NahhasTafsirSource.english
+                          ? 14.5
+                          : 14.2,
+                      height: 1.85,
+                      color: textColor,
+                    ),
+                  ),
                 ),
               ],
             ),
